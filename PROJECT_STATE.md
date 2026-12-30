@@ -145,13 +145,13 @@ All SQL files live under `scripts/ingest/output/<batch>/` (gitignored), strictly
 | `batch11-movies` | `movies` | **1,000** | 12,564 | 3,000 | 931 | 3,461,719 | 3 | 1,000/1,000 (`image.tmdb.org`) | `scripts/ingest/output/batch11-movies/batch11-movies-staged.sql` |
 | `batch12-tv-series` | `tv-series` | **987** | 10,893 | 2,961 | 931 | 3,126,853 | 3 | 987/992 (`image.tmdb.org`) | `scripts/ingest/output/batch12-tv-series/batch12-tv-series-staged.sql` |
 | `batch13-video-games` | `video-games` | **972** | 9,040 | 1,944 | 709 | 2,952,052 | 3 | 972/997 (`shared.fastly.steamstatic.com`) | `scripts/ingest/output/batch13-video-games/batch13-video-games-staged.sql` |
-| `batch14-manga` | `manga` | **994** | 9,226 | 1,988 | 613 | 2,872,356 | 3 | 994/996 (`s4.anilist.co` 993, `mzstatic` 1) | `scripts/ingest/output/batch14-manga/batch14-manga-staged.sql` |
-| `batch15-anime` | `anime` | **999** | 9,334 | 1,998 | 771 | 2,986,050 | 3 | 999/999 (`s4.anilist.co`) | `scripts/ingest/output/batch15-anime/batch15-anime-staged.sql` |
+| `batch14-manga` | `manga` | **991** | 9,195 | 1,982 | 611 | 2,868,920 | 3 | 991/996 (`s4.anilist.co` 990, `mzstatic` 1) | `scripts/ingest/output/batch14-manga/batch14-manga-staged.sql` |
+| `batch15-anime` | `anime` | **998** | 9,323 | 1,996 | 770 | 2,988,739 | 3 | 998/999 (`s4.anilist.co`) | `scripts/ingest/output/batch15-anime/batch15-anime-staged.sql` |
 | `batch16-comics` | `comics` | **600** | 5,201 | 24 | 600 | 1,982,114 | 2 | 600/600 (`mzstatic` 593, `openlibrary` 7) | `scripts/ingest/output/batch16-comics/batch16-comics-staged.sql` |
 | `batch17-audiobooks` | `audiobooks` | **1,000** | 7,069 | 0 | 998 | 3,445,299 | 3 | 1,000/1,000 (`is1-ssl.mzstatic.com`) | `scripts/ingest/output/batch17-audiobooks/batch17-audiobooks-staged.sql` |
 | `batch18-books` | `books` | **750** | 6,964 | 1,500 | 315 | 2,108,052 | 2 | 750/996 (`covers.openlibrary.org` 736, `mzstatic` 14) | `scripts/ingest/output/batch18-books/batch18-books-staged.sql` |
 | `batch19-podcasts` | `podcasts` | **1,000** | 7,177 | 0 | 0 | 2,948,811 | 3 | 1,000/1,000 (`is1-ssl.mzstatic.com`) | `scripts/ingest/output/batch19-podcasts/batch19-podcasts-staged.sql` |
-| **Total Staged** | **9 cats** | **8,302** | **77,468** | **13,415** | **5,868** | **24,883,306** | **25** | **8,302 unique SHA-256** | **Live `1,753` + Staged `8,302` = `10,055` works** |
+| **Total Staged** | **9 cats** | **8,298** | **77,426** | **13,407** | **5,865** | **25,882,559** | **25** | **8,298 unique works** | **Live `1,753` + Staged `8,298` = `10,051` works** |
 
 ### Verified Cross-Media Connections v3 (Ready to Run After Batch Imports)
 - **Path:** `staging/gemini-handoff/v3_fixes/batch-cross-media-connections-v3-staged.sql` (`429,212` B)
@@ -166,8 +166,8 @@ All SQL files live under `scripts/ingest/output/<batch>/` (gitignored), strictly
 - `batch11-movies`: `0` dupes, `30` cross-category slugs renamed to `*-film`.
 - `batch12-tv-series`: `5` live IMDb dupes (`house-m-d`, `daredevil`, `moon-lovers-scarlet-heart-ryeo`, `the-punisher`, `el-internado`), `3` intra-batch dupes (`the-killing-tv`, `mission-impossible-tv`, `dracula-tv`), `5` failed covers (`sherlock-holmes-tv`, `mighty-morphin-power-rangers`, `power-rangers-mystic-force`, `weakest-link`, `power-rangers-s-p-d`), `35` cross-category slugs renamed to `*-tv`.
 - `batch13-video-games`: `3` dupes, `25` failed covers, `8` renamed.
-- `batch14-manga`: `4` dupes, `2` failed covers, `9` renamed.
-- `batch15-anime`: `1` dupe, `0` failed covers, `16` renamed.
+- `batch14-manga`: `4` dupes + `3` live SHA-256 dupes excluded (`hunter-hunter`, `spy-family`, `uzumaki`), `2` failed covers, `9` renamed; `mal_manga_id` namespaced as `manga-<id>` (zero collisions with anime).
+- `batch15-anime`: `1` dupe + `1` live SHA-256 dupe excluded (`your-name-anime`), `0` failed covers, `16` renamed; `mal_anime_id` namespaced as `anime-<id>` (zero collisions with manga).
 - `batch16-comics` (v3): replaced broken `09_comics_1000` (927 null covers + character stubs like `Hulk`) with `staging/gemini-handoff/v3_fixes/comics-curated-verified.json` (`600/600` verified, zero stubs, `8` renamed).
 
 ### Uncommitted Local Working Tree
@@ -193,16 +193,16 @@ All SQL files live under `scripts/ingest/output/<batch>/` (gitignored), strictly
 6. **3 remaining `non-free-editorial` covers (Batch 7 games):** `castlevania-symphony-of-the-night`, `silent-hill-2`, `super-metroid`.
 7. **Music Batch 9 follow-ups (VERIFIED CLEAN 2026-12-30):** `Billie Eilish` & `ENHYPEN` spelled correctly; `not on label` absent; 5 unambiguous soundtrack credits already applied; remaining 26 music works without creators are true Various Artists compilations.
 8. **`AudioPreviewPlayer` wired onto `/media/[slug]` (shipped in `280d745`).** `CategoryDiscoveryBar`, `CrossMediaGraph`, and `KromaWorkCard` are route-fixed (`/media/`), lint-clean, and ready to integrate into Explore/detail views when desired.
-9. **Main execution blocker — bulk SQL import:** The 25 staged SQL chunks total **`24.88 MB`**. Passing them inline through `supabase_mcp/execute_sql` tool arguments would burn millions of LLM output tokens. **Do NOT pipe multi-MB SQL through MCP tool arguments.**
+9. **Main execution blocker — bulk SQL import:** The 25 staged SQL chunks total **`25.88 MB`** (`25,882,559` B; verified `0` live slug, edition_code, SHA-256, or MAL ID collisions across all `8,298` net-new works). Passing them inline through `supabase_mcp/execute_sql` tool arguments would burn millions of LLM output tokens. **Do NOT pipe multi-MB SQL through MCP tool arguments.**
 
 ---
 
 ## 7. Recommended Next Steps (Priority Order)
 
-1. **Import all 8,302 staged works + 785 verified connections (zero LLM tokens):**
-   - **Option A (preferred):** User adds `DATABASE_URL` (Supabase direct Postgres URI) to `.env.local`. Then install/use `pg` (or `psql`) via one tiny local Node runner that executes all `25` chunks in order (`batch11` → `batch19`), runs `staging/gemini-handoff/v3_fixes/batch-cross-media-connections-v3-staged.sql`, publishes each batch with guarded `ROW_COUNT` transactions, and verifies live counts (**`10,055` works**!).
+1. **Import all 8,298 staged works + 785 verified connections (zero LLM tokens):**
+   - **Option A (preferred):** User adds `DATABASE_URL` (Supabase direct Postgres URI) to `.env.local`. Then install/use `pg` (or `psql`) via one tiny local Node runner that executes all `25` chunks in order (`batch11` → `batch19`), runs `staging/gemini-handoff/v3_fixes/batch-cross-media-connections-v3-staged.sql`, publishes each batch with guarded `ROW_COUNT` transactions, and verifies live counts (**`10,051` works**!).
    - **Option B:** Paste/upload the chunk files directly into Supabase Dashboard → SQL Editor.
-2. **Delegate the remaining 246 `batch18-books` covers (`reports/batch18-books-missing-covers.json`) to Gemini** for Apple Books `is1-ssl.mzstatic.com` cover URLs, verify locally, rebuild/import (takes KROMA to **`10,301` works**!).
+2. **Delegate the remaining 246 `batch18-books` covers (`reports/batch18-books-missing-covers.json`) to Gemini** for Apple Books `is1-ssl.mzstatic.com` cover URLs, verify locally, rebuild/import (takes KROMA to **`10,297` works**!).
 3. **Optional migration:** Widen `external_identifiers_provider_check` to include `'apple_books'`, `'apple_podcast'`, and `'steam'` and backfill those IDs from `works.attributes` / staged JSONs.
 4. **Optional Explore/Dossier UI enhancements:** Integrate `CategoryDiscoveryBar` / `CrossMediaGraph` if desired once the 9 new batches are live.
 5. **Data quality follow-ups:** Replace remaining `3` `non-free-editorial` game covers and enrich stub synopses across Movies/TV/Comics via TMDB/API.

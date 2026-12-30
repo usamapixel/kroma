@@ -267,18 +267,22 @@ function normalizeExternalIdentifier(rawProvider: string, rawVal: string): Norma
         externalId: v,
         externalUrl: `https://www.igdb.com/games/${v}`,
       };
-    case "mal_anime_id":
+    case "mal_anime_id": {
+      const bare = v.replace(/^anime-/, "");
       return {
         provider: "mal",
-        externalId: v,
-        externalUrl: `https://myanimelist.net/anime/${v}`,
+        externalId: `anime-${bare}`,
+        externalUrl: `https://myanimelist.net/anime/${bare}`,
       };
-    case "mal_manga_id":
+    }
+    case "mal_manga_id": {
+      const bare = v.replace(/^manga-/, "");
       return {
         provider: "mal",
-        externalId: v,
-        externalUrl: `https://myanimelist.net/manga/${v}`,
+        externalId: `manga-${bare}`,
+        externalUrl: `https://myanimelist.net/manga/${bare}`,
       };
+    }
     case "mal_id":
     case "mal":
       return {
@@ -338,11 +342,18 @@ function parseArgs() {
   const input = get("--input");
   const artwork = get("--artwork");
   const outDir = get("--out-dir");
+  const excludeRaw = get("--exclude-slugs") ?? "";
+  const excludeSlugs = new Set(
+    excludeRaw
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
   if (!batchName || !input || !artwork || !outDir) {
-    console.error("Usage: --batch-name <name> --input <json> --artwork <json> --out-dir <dir>");
+    console.error("Usage: --batch-name <name> --input <json> --artwork <json> --out-dir <dir> [--exclude-slugs a,b]");
     process.exit(1);
   }
-  return { batchName, input, artwork, outDir };
+  return { batchName, input, artwork, outDir, excludeSlugs };
 }
 
 interface BuilderRecord {
@@ -414,7 +425,7 @@ interface ArtworkEntry {
 }
 
 function main() {
-  const { batchName, input, artwork, outDir } = parseArgs();
+  const { batchName, input, artwork, outDir, excludeSlugs } = parseArgs();
   const dataset = JSON.parse(fs.readFileSync(input, "utf-8")) as
     | BuilderRecord[]
     | { category?: string; records?: BuilderRecord[] };
@@ -454,6 +465,7 @@ function main() {
     const art = byId ?? bySlug;
     if (!art) continue;
     const slug = art.proposed_slug || r.proposed_slug;
+    if (excludeSlugs.has(slug.toLowerCase()) || excludeSlugs.has(r.proposed_slug.toLowerCase())) continue;
     const sha = art.sha256_hash;
     if (seenResolvedSlugs.has(slug)) continue;
     if (sha && seenResolvedSha256.has(sha)) continue;

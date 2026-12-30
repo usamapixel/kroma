@@ -63,19 +63,24 @@ Executed via [scripts/ingest/enrich-synopsis-p1.ts](file:///c:/Users/musam/.gemi
 
 *\*Initial pass updated `671` (`61` hit Steam's 200-req/5-min rate limit). Disk-cached retry fetched only those `61` uncached IDs in 40s (`rate_limited=0`), adding **`+57`** → **`728 / 789` (`92.3%`)** total (`61` skipped with no usable Steam English description).*
 
-**Post-P1, Post-P2 & Post-P3 (Music) Catalogue-Wide Live Verification (`10,051` Published Works):**
+**Post-P1, Post-P2 (Open Library + Gemini) & Post-P3 (Music) Catalogue-Wide Live Verification (`10,051` Published Works):**
 - `empty_synopsis`: **`0`** · `spoiler_markers`: **`0`** · `raw_urls`: **`0`** · `html_or_entity_noise`: **`0`** (excluding benign `<Twilight>` on `spy-x-family-manga`) · `exact_by_dup`: **`0`** · `repeated_role_remaining`: **`0`** · `unpublished`: **`0`**.
-- Rich (`120+` chars): **`2,329` → `6,595` (`65.6%`, `+4,266`)** · `60–119` chars: **`3,120` → `2,382`** · Short (`<60` chars): **`4,602` → `383` (post-P2) → `1,074` (post-Music P3)** *(expected shift: removing artificial redundant suffixes exposed concise `13–40` char Music summaries).*
+- Rich (`120+` chars): **`2,329` → `6,770` (`67.4%`, `+4,441`)** · `60–119` chars: **`3,120` → `2,380`** · Short (`<60` chars): **`4,602` → `901`** *(including `books`: **`0`**, `audiobooks`: **`0`**, `podcasts`: **`0`**; concise `music` stubs make up `798` of `901` after removing redundant boilerplate suffixes).*
 
 *(Post-run optimization: `enrich-synopsis-p1.ts` uses bulk `unnest()` updates inside `BEGIN; ... COMMIT;` and preserves original `before.json` snapshots on retries.)*
 
 ---
 
-### P2 — Books Official Descriptions (**COMPLETED 2026-12-31**: `516 / 691` Updated, `175` Exported for Gemini)
+### P2 — Books Official Descriptions (**COMPLETED 2026-12-31**: `516 / 691` Updated via Open Library)
 Executed via [scripts/ingest/enrich-synopsis-p2-books.ts](file:///c:/Users/musam/.gemini/antigravity/scratch/kroma/scripts/ingest/enrich-synopsis-p2-books.ts) using Open Library `/works/{olid}.json` official descriptions (immutable before-snapshot: `reports/synopsis-backups/p2-books-before.json`, disk cache: `reports/synopsis-backups/p2-openlibrary-cache.json`, zero fabricated prose).
-- **`books` metrics:** `<60` chars **`687` → `173`** · `120+` chars **`200` → `704`** · Avg len **`163` → `404` chars**.
+- **`books` metrics (P2a):** `<60` chars **`687` → `173`** · `120+` chars **`200` → `704`** · Avg len **`163` → `404` chars**.
 - **Exported for Gemini research (`175` unresolved books):** `reports/synopsis-backups/p2-books-for-gemini.json` (`no_description_field`: `149`, `too_short_after_clean`: `16`, `bibliographic_noise`: `4`, `contains_raw_url`: `4`, `non_english_or_non_latin`: `2`).
 - **Existing rich descriptions untouched:** `0` rows `≥90` chars were targeted or modified.
+
+### P2b — Books Gemini Research Enrichment (**COMPLETED 2026-12-31**: `175 / 175` Updated, `0` Skipped, `0` Failed)
+Delegated to the signed-in Gemini browser session in 3 compact TSV batches (`60 + 60 + 55 = 175`), merged to `reports/synopsis-backups/p2-books-gemini-enriched.json`, strictly validated (plain text, `261–347` chars, spoiler-free, zero HTML/Markdown/URLs/duplicates/stubs), and applied atomically via [scripts/ingest/apply-synopsis-p2-books-gemini.ts](file:///c:/Users/musam/.gemini/antigravity/scratch/kroma/scripts/ingest/apply-synopsis-p2-books-gemini.ts) (`reports/synopsis-backups/p2-books-gemini-before.json`, `p2-books-gemini-after-verification.json`, guarded SQL mirror `scripts/ingest/output/synopsis-p2-books-gemini-guarded.sql`).
+- **`books` final metrics (`942` published works):** `empty_synopsis`: **`0`** · `<60` chars: **`686` → `173` → `0`** · `60–119` chars: **`63`** · `120+` chars: **`200` → `704` → `879` (`93.3%`)** · Avg len: **`163` → `404` → `454` chars**.
+- **Independent verification:** `updated_last_3m` showed ONLY `books` (`175` rows); `mismatches = 0`.
 
 ---
 

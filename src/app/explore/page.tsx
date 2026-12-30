@@ -1,14 +1,40 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ExploreClient } from "@/components/explore/ExploreClient";
-import { computeCategoryCounts } from "@/lib/media-utils";
+import { isKnownCategory } from "@/lib/category-registry";
 import { getCachedCategories, getMediaRepository } from "@/lib/repositories";
+import type { MediaCategory, SortOption } from "@/types/media";
+
+const PAGE_SIZE = 36;
+const VALID_SORTS = new Set<SortOption>(["featured", "rating", "newest", "title"]);
 
 export const metadata: Metadata = {
   title: "Archive — KROMA Cultural Atlas",
   description:
     "Browse and filter anime, manga, movies, TV series, video games, books, and music in the KROMA editorial archive.",
 };
+
+interface ExploreSearchParams {
+  category?: string | string[];
+  genre?: string | string[];
+  q?: string | string[];
+  sort?: string | string[];
+  page?: string | string[];
+}
+
+interface ExplorePageProps {
+  searchParams: Promise<ExploreSearchParams>;
+}
+
+function firstParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return value[0] ?? "";
+  return value ?? "";
+}
+
+function parsePositivePage(raw: string): number {
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
 
 function ExploreFallback() {
   return (
@@ -27,27 +53,74 @@ function ExploreFallback() {
   );
 }
 
-async function ExploreContent() {
+async function ExploreContent({ searchParams }: ExplorePageProps) {
+  const resolved = await searchParams;
   const repo = getMediaRepository();
-  const [works, categories] = await Promise.all([
-    repo.getAllWorks(),
-    getCachedCategories(),
+  const categories = await getCachedCategories();
+
+  const rawCategory = firstParam(resolved.category).trim() || "all";
+  const activeCategory: MediaCategory | "all" | "saved" =
+    rawCategory === "saved"
+      ? "saved"
+      : isKnownCategory(rawCategory, categories)
+        ? (rawCategory as MediaCategory)
+        : "all";
+
+  const rawGenre = firstParam(resolved.genre).trim() || "all";
+  const query = firstParam(resolved.q).trim();
+  const rawSort = firstParam(resolved.sort).trim();
+  const sort: SortOption = VALID_SORTS.has(rawSort as SortOption)
+    ? (rawSort as SortOption)
+    : "featured";
+  const requestedPage = parsePositivePage(firstParam(resolved.page));
+
+  const [categoryCounts, availableGenres] = await Promise.all([
+    repo.getCategoryCounts(),
+    repo.getGenres(activeCategory),
   ]);
-  const categoryCounts = computeCategoryCounts(works);
+
+  const effectiveGenre =
+    rawGenre !== "all" && availableGenres.includes(rawGenre) ? rawGenre : "all";
+
+  const totalIndexed = Object.values(categoryCounts).reduce(
+    (sum, cnt) => sum + cnt,
+    0
+  );
+
+  const result =
+    activeCategory === "saved"
+      ? { items: [], total: 0, page: 1, pageSize: PAGE_SIZE }
+      : await repo.queryWorks({
+          category: activeCategory,
+          genre: effectiveGenre,
+          query,
+          sort,
+          page: requestedPage,
+          pageSize: PAGE_SIZE,
+        });
 
   return (
     <ExploreClient
-      works={works}
+      works={result.items}
+      totalMatched={result.total}
+      totalIndexed={totalIndexed}
+      page={result.page}
+      pageSize={PAGE_SIZE}
+      availableGenres={availableGenres}
       categories={categories}
       categoryCounts={categoryCounts}
+      initialCategory={activeCategory}
+      initialGenre={effectiveGenre}
+      initialQuery={query}
+      initialSort={sort}
     />
   );
 }
 
-export default function ExplorePage() {
+export default function ExplorePage({ searchParams }: ExplorePageProps) {
   return (
     <Suspense fallback={<ExploreFallback />}>
-      <ExploreContent />
+      <ExploreContent searchParams={searchParams} />
     </Suspense>
   );
 }

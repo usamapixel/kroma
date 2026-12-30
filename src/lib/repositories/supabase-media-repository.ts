@@ -171,22 +171,34 @@ function dedupeSlugs(slugs: string[]): string[] {
  *   and `ai_connections` (10 cols).
  * - Respects RLS on `media_categories` (active categories only).
  */
+const POSTGREST_PAGE_SIZE = 1000;
+
 export class SupabaseMediaRepository implements MediaRepository {
   async getAllWorks(): Promise<MediaItem[]> {
     try {
       const client = getSupabasePublicClient();
-      const query = applySortOrder(
-        client
-          .from("works")
-          .select(WORK_CARD_SELECT)
-          .eq("is_published", true),
-        "featured"
-      );
+      const rows: DbWorkCardRow[] = [];
 
-      const { data, error } = await query;
-      if (error) throwQueryError("getAllWorks", error);
+      for (let offset = 0; ; offset += POSTGREST_PAGE_SIZE) {
+        const query = applySortOrder(
+          client
+            .from("works")
+            .select(WORK_CARD_SELECT)
+            .eq("is_published", true),
+          "featured"
+        )
+          .order("id", { ascending: true })
+          .range(offset, offset + POSTGREST_PAGE_SIZE - 1);
 
-      return ((data ?? []) as unknown as DbWorkCardRow[]).map(mapWorkRow);
+        const { data, error } = await query;
+        if (error) throwQueryError("getAllWorks", error);
+
+        const batch = (data ?? []) as unknown as DbWorkCardRow[];
+        rows.push(...batch);
+        if (batch.length < POSTGREST_PAGE_SIZE) break;
+      }
+
+      return rows.map(mapWorkRow);
     } catch (error) {
       wrapUnexpectedError("getAllWorks", error);
     }
@@ -428,14 +440,24 @@ export class SupabaseMediaRepository implements MediaRepository {
   async getPublishedSlugs(): Promise<string[]> {
     try {
       const client = getSupabasePublicClient();
-      const { data, error } = await client
-        .from("works")
-        .select("slug")
-        .eq("is_published", true);
+      const slugs: string[] = [];
 
-      if (error) throwQueryError("getPublishedSlugs", error);
+      for (let offset = 0; ; offset += POSTGREST_PAGE_SIZE) {
+        const { data, error } = await client
+          .from("works")
+          .select("slug")
+          .eq("is_published", true)
+          .order("slug", { ascending: true })
+          .range(offset, offset + POSTGREST_PAGE_SIZE - 1);
 
-      return ((data ?? []) as { slug: string }[]).map((row) => row.slug);
+        if (error) throwQueryError("getPublishedSlugs", error);
+
+        const batch = (data ?? []) as { slug: string }[];
+        for (const row of batch) slugs.push(row.slug);
+        if (batch.length < POSTGREST_PAGE_SIZE) break;
+      }
+
+      return slugs;
     } catch (error) {
       wrapUnexpectedError("getPublishedSlugs", error);
     }
@@ -569,25 +591,23 @@ export class SupabaseMediaRepository implements MediaRepository {
     try {
       const client = getSupabasePublicClient();
       let query = client
-        .from("work_genres")
+        .from("genres")
         .select(
-          "genres!inner(name), works!inner(is_published, media_categories!inner(slug))"
+          "name, work_genres!inner(work_id, works!inner(is_published, media_categories!inner(slug)))"
         )
-        .eq("works.is_published", true);
+        .eq("work_genres.works.is_published", true);
 
       if (category && category !== "all" && category !== "saved") {
-        query = query.eq("works.media_categories.slug", category);
+        query = query.eq("work_genres.works.media_categories.slug", category);
       }
 
       const { data, error } = await query;
       if (error) throwQueryError("getGenres", error);
 
       const names = new Set<string>();
-      for (const row of (data ?? []) as unknown as {
-        genres: { name: string } | null;
-      }[]) {
-        if (row.genres?.name) {
-          names.add(row.genres.name);
+      for (const row of (data ?? []) as unknown as { name: string }[]) {
+        if (row.name) {
+          names.add(row.name);
         }
       }
 

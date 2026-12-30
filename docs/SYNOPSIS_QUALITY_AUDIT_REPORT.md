@@ -32,17 +32,20 @@
 
 ## 2. Prioritized Correction Plan (P0 → P3)
 
-### P0 — Guaranteed Defects (`170` Works — Immediate Deterministic Cleanup, Zero API Cost)
-Visible typos that look broken on live `/media/<slug>` pages:
-- **`manga` (`138` rows):** exact repeated `"by <Author> by <Author>"` (e.g., `doraemon`, `33-eyes`, `a-bride-s-story`, `a-distant-neighborhood`).
-- **`video-games` (`12` rows):** repeated `"developed by ... developed by ..."`.
-- **`movies` (`7` rows):** repeated `"directed by ... directed by ..."` (e.g., `avengers-endgame-film`, `captain-america-civil-war`, `a-minecraft-movie`, `chinatown`).
-- **`comics` (`7` rows):** exact repeated `"by <Author> by <Author>"` (e.g., `bea-wolf`, `garfield`, `sin-city`, `strangers-in-paradise`).
-- **`anime` (`4` rows):** repeated `"produced by ... produced by ..."`.
-- **`tv-series` (`1` row):** repeated `"created by ... created by ..."`.
-- **`books` (`1` row):** `one-day-in-the-life-of-ivan-denisovich` (`"by Alexander Solzhenitsyn by Aleksandr Solzhenitsyn."`).
-
-**Action:** Fix deterministically with a small Node script that exports a before-snapshot JSON and emits guarded `UPDATE` SQL (`WHERE slug = ... AND synopsis = <expected_old>`). For the `7` movies with two conflicting director names (e.g., `a-minecraft-movie`), inspect/replace directly via P1 TMDB `overview`.
+### P0 — Guaranteed Defects (**COMPLETED 2026-12-31**: `161` Fixed, `10` Deferred to P1)
+Visible typos that looked broken on live `/media/<slug>` pages — **executed safely via `scripts/ingest/fix-synopsis-p0.ts`** (before-snapshot saved to `reports/synopsis-backups/p0-before-snapshot.json`, parameterized guarded `UPDATE ... WHERE slug = ... AND synopsis = ...` inside one transaction; `doraemon` caught during independent spot-check because of middle-initial period `F.` and fixed in the same pass):
+- **Fixed (`161` rows verified, `0` exact `"by X by X"` remaining even with periods):**
+  - `manga` (`139` rows): exact `"by <Author> by <Author>"` (incl. `doraemon`, `hirayasumi`, `33-eyes`, `a-bride-s-story`, `a-distant-neighborhood`).
+  - `comics` (`7` rows): exact `"by <Author> by <Author>"` (incl. `garfield`, `bea-wolf`, `sin-city`, `strangers-in-paradise`).
+  - `video-games` (`6` rows): same-entity/corporate-suffix duplicates (`guardians-of-the-galaxy`, `minecraft-dungeons`, `palworld`, `sea-of-thieves`, `super-bomberman-r`, `tales-of-berseria`).
+  - `movies` (`5` rows): subset/diacritic/abbreviation duplicates (`avengers-endgame-film`, `captain-america-civil-war`, `chinatown`, `the-impossible`, `the-secret-in-their-eyes`).
+  - `anime` (`2` rows): exact `"produced by ..."` duplicates (`my-oni-girl`, `yu-gi-oh-vrains`).
+  - `tv-series` (`1` row): subset creator duplicate (`thunderbirds`).
+  - `books` (`1` row): transliteration duplicate (`one-day-in-the-life-of-ivan-denisovich`).
+- **Intentionally Skipped & Deferred to P1 (`10` distinct-entity / conflicting-credit rows):**
+  - `anime` (`2`): `fairy-tail-the-movie-dragon-cry` (`A-1 Pictures` vs `Kodansha`), `fairy-tail-the-movie-phoenix-priestess` (`A-1 Pictures` vs `Shochiku`).
+  - `movies` (`2`): `a-minecraft-movie` (`Jared Hess` vs `Peter Sollett`), `venom-the-last-dance` (`Lin Ziola` vs `Kelly Marcel`).
+  - `video-games` (`6`): `beneath-a-steel-sky`, `knights-of-honor`, `need-for-speed-heat`, `quake-4`, `ristar`, `team-sonic-racing`.
 
 ---
 

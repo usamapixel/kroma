@@ -129,8 +129,9 @@ export class LocalMediaRepository implements MediaRepository {
     return ordered;
   }
 
-  async getPublishedSlugs(): Promise<string[]> {
-    return HYDRATED_MEDIA_ITEMS.map((item) => item.slug);
+  async getPublishedSlugs(limit?: number): Promise<string[]> {
+    const slugs = HYDRATED_MEDIA_ITEMS.map((item) => item.slug);
+    return typeof limit === "number" && limit > 0 ? slugs.slice(0, limit) : slugs;
   }
 
   async getFeaturedWorks(): Promise<MediaItem[]> {

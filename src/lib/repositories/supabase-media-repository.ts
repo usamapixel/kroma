@@ -437,24 +437,30 @@ export class SupabaseMediaRepository implements MediaRepository {
     }
   }
 
-  async getPublishedSlugs(): Promise<string[]> {
+  async getPublishedSlugs(limit?: number): Promise<string[]> {
     try {
       const client = getSupabasePublicClient();
+      const maxRows =
+        typeof limit === "number" && limit > 0 ? Math.trunc(limit) : Number.POSITIVE_INFINITY;
       const slugs: string[] = [];
 
-      for (let offset = 0; ; offset += POSTGREST_PAGE_SIZE) {
+      for (let offset = 0; slugs.length < maxRows; offset += POSTGREST_PAGE_SIZE) {
+        const remaining = maxRows - slugs.length;
+        const pageSize = Number.isFinite(remaining)
+          ? Math.min(POSTGREST_PAGE_SIZE, remaining)
+          : POSTGREST_PAGE_SIZE;
         const { data, error } = await client
           .from("works")
           .select("slug")
           .eq("is_published", true)
           .order("slug", { ascending: true })
-          .range(offset, offset + POSTGREST_PAGE_SIZE - 1);
+          .range(offset, offset + pageSize - 1);
 
         if (error) throwQueryError("getPublishedSlugs", error);
 
         const batch = (data ?? []) as { slug: string }[];
         for (const row of batch) slugs.push(row.slug);
-        if (batch.length < POSTGREST_PAGE_SIZE) break;
+        if (batch.length < pageSize) break;
       }
 
       return slugs;

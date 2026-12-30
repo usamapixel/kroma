@@ -6,10 +6,7 @@ import {
   Plus_Jakarta_Sans,
   Syne,
 } from "next/font/google";
-import {
-  getCachedCategories,
-  getCachedPublishedSlugs,
-} from "@/lib/repositories";
+import { getCachedCategories } from "@/lib/repositories";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import "./globals.css";
@@ -44,11 +41,8 @@ export const metadata: Metadata = {
 };
 
 async function LayoutNavbar() {
-  const [categories, catalogSlugs] = await Promise.all([
-    getCachedCategories(),
-    getCachedPublishedSlugs(),
-  ]);
-  return <Navbar categories={categories} catalogSlugs={catalogSlugs} />;
+  const categories = await getCachedCategories();
+  return <Navbar categories={categories} />;
 }
 
 async function LayoutFooter() {
@@ -68,7 +62,7 @@ export default function RootLayout({
       className={`${displayFont.variable} ${avantFont.variable} ${sansFont.variable} ${monoFont.variable}`}
     >
       <body className="paper-grain min-h-screen bg-[#F3EDE2] font-sans text-[#121110] antialiased selection:bg-[#153EE8] selection:text-[#FAF7F0]">
-        <Suspense fallback={<Navbar categories={[]} catalogSlugs={[]} />}>
+        <Suspense fallback={<Navbar categories={[]} />}>
           <LayoutNavbar />
         </Suspense>
         <main className="min-h-[calc(100vh-5rem)]">{children}</main>

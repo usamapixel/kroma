@@ -71,7 +71,7 @@ export interface MediaRepository {
   getWorkBySlug(slug: string): Promise<MediaItem | null>;
   getWorkDetailBySlug(slug: string): Promise<WorkDetailRecord | null>;
   getWorksBySlugs(slugs: string[]): Promise<MediaItem[]>;
-  getPublishedSlugs(): Promise<string[]>;
+  getPublishedSlugs(limit?: number): Promise<string[]>;
   getFeaturedWorks(): Promise<MediaItem[]>;
   getTrendingWorks(): Promise<MediaItem[]>;
   getCategories(options?: { includeInactive?: boolean }): Promise<CategoryMeta[]>;

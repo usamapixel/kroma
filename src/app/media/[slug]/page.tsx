@@ -29,12 +29,12 @@ const PLACEHOLDER_SLUG = "__placeholder__";
 const MAX_PRERENDERED_SLUGS = 48;
 
 export async function generateStaticParams() {
-  const slugs = await getMediaRepository().getPublishedSlugs();
+  const slugs = await getMediaRepository().getPublishedSlugs(MAX_PRERENDERED_SLUGS);
   if (slugs.length === 0) {
     // Next.js 16 Cache Components requires at least one param object
     return [{ slug: PLACEHOLDER_SLUG }];
   }
-  return slugs.slice(0, MAX_PRERENDERED_SLUGS).map((slug) => ({ slug }));
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

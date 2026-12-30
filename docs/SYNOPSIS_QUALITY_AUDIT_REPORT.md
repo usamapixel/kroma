@@ -58,22 +58,24 @@ Executed via [scripts/ingest/enrich-synopsis-p1.ts](file:///c:/Users/musam/.gemi
 | `tv-series` | TMDB | 573 | **571** | 2 | 0 | `573` → **`2`** | `214` → **`741`** | `87` → **`201`** |
 | `anime` | AniList | 772 | **758** | 14 | 0 | `584` → **`10`** | `49` → **`794`** | `79` → **`404`** |
 | `manga` | AniList | 927 | **918** | 9 | 0 | `889` → **`9`** | `49` → **`953`** | `61` → **`448`** |
-| `video-games` | Steam Store | 789 | **671** | 118* | 0 | `773` → **`118`** | `112` → **`714`** | `66` → **`178`** |
-| **Total** | — | **4,042** | **3,898** | **144** | **0** | **`3,790` → `140`** | **`517` → `4,227`** | — |
+| `video-games` | Steam Store | 789 | **728** | 61* | 0 | `773` → **`61`** | `112` → **`766`** | `66` → **`187`** |
+| **Total** | — | **4,042** | **3,955** | **87** | **0** | **`3,790` → `83`** | **`517` → `4,279`** | — |
 
-*\*`61` of the `118` skipped `video-games` rows hit Steam's 200-req/5-min rate limit and remain uncached in `reports/synopsis-backups/p1-steam-cache.json` for an easy quick retry.*
+*\*Initial pass updated `671` (`61` hit Steam's 200-req/5-min rate limit). Disk-cached retry fetched only those `61` uncached IDs in 40s (`rate_limited=0`), adding **`+57`** → **`728 / 789` (`92.3%`)** total (`61` skipped with no usable Steam English description).*
 
-**Post-P1 Catalogue-Wide Live Verification (`10,051` Published Works):**
-- `empty_synopsis`: **`0`** · `spoiler_markers`: **`0`** · `html_or_entity_noise`: **`0`** · `exact_by_dup`: **`0`** · `repeated_role_remaining`: **`0`** · `bad_overwrites`: **`0`**.
-- Rich (`120+` chars): **`2,329` → `6,039` (`60.1%`, `+3,710`)** · Short (`<60` chars): **`4,602` → `954` (`-3,648`, `-79.3%`)**.
+**Post-P1 & Post-P2 Catalogue-Wide Live Verification (`10,051` Published Works):**
+- `empty_synopsis`: **`0`** · `spoiler_markers`: **`0`** · `raw_urls`: **`0`** · `html_or_entity_noise`: **`0`** · `exact_by_dup`: **`0`** · `repeated_role_remaining`: **`0`** · `bad_overwrites`: **`0`**.
+- Rich (`120+` chars): **`2,329` → `6,595` (`65.6%`, `+4,266`)** · Short (`<60` chars): **`4,602` → `383` (`-4,219`, `-91.7%`)**.
 
-*(Post-run optimization: `enrich-synopsis-p1.ts` now uses bulk `unnest()` updates inside `BEGIN; ... COMMIT;` for instant future retries.)*
+*(Post-run optimization: `enrich-synopsis-p1.ts` uses bulk `unnest()` updates inside `BEGIN; ... COMMIT;` and preserves original `before.json` snapshots on retries.)*
 
 ---
 
-### P2 — Books Short Stubs (`686` Works)
-- First pass (zero LLM tokens): fetch `description` from Open Library `/works/{olid}.json` using `external_identifiers` (`provider = 'openlibrary'`).
-- Second pass (Gemini delegation): send only the remaining books lacking clean English Open Library descriptions to Gemini for 2–3 sentence editorial synopses, grounded in verified author/year/plot.
+### P2 — Books Official Descriptions (**COMPLETED 2026-12-31**: `516 / 691` Updated, `175` Exported for Gemini)
+Executed via [scripts/ingest/enrich-synopsis-p2-books.ts](file:///c:/Users/musam/.gemini/antigravity/scratch/kroma/scripts/ingest/enrich-synopsis-p2-books.ts) using Open Library `/works/{olid}.json` official descriptions (immutable before-snapshot: `reports/synopsis-backups/p2-books-before.json`, disk cache: `reports/synopsis-backups/p2-openlibrary-cache.json`, zero fabricated prose).
+- **`books` metrics:** `<60` chars **`687` → `173`** · `120+` chars **`200` → `704`** · Avg len **`163` → `404` chars**.
+- **Exported for Gemini research (`175` unresolved books):** `reports/synopsis-backups/p2-books-for-gemini.json` (`no_description_field`: `149`, `too_short_after_clean`: `16`, `bibliographic_noise`: `4`, `contains_raw_url`: `4`, `non_english_or_non_latin`: `2`).
+- **Existing rich descriptions untouched:** `0` rows `≥90` chars were targeted or modified.
 
 ---
 

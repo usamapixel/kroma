@@ -328,11 +328,11 @@ async function fetchSteamDescriptions(steamIds: string[], cachePath: string): Pr
         const okCount = Object.values(cache).filter(Boolean).length;
         console.log(`[p1-video-games] Steam progress ${processed}/${pending.length} (resolved_total=${okCount}, rate_limited=${rateLimited})`);
       }
-      await sleep(350);
+      await sleep(450);
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(3, pending.length) }, () => worker()));
+  await Promise.all(Array.from({ length: Math.min(2, pending.length) }, () => worker()));
   saveCache();
 
   const map = new Map<string, string>();
@@ -387,11 +387,15 @@ async function main() {
     const rows = targetRes.rows;
     const backupDir = path.join(process.cwd(), "reports/synopsis-backups");
     fs.mkdirSync(backupDir, { recursive: true });
+    const beforePath = path.join(backupDir, `p1-${category}-before.json`);
+    const snapshotPath = fs.existsSync(beforePath)
+      ? path.join(backupDir, `p1-${category}-retry-before.json`)
+      : beforePath;
     fs.writeFileSync(
-      path.join(backupDir, `p1-${category}-before.json`),
+      snapshotPath,
       JSON.stringify({ captured_at: new Date().toISOString(), category, count: rows.length, rows }, null, 2)
     );
-    console.log(`[p1-${category}] Loaded ${rows.length} target rows (before-snapshot saved).`);
+    console.log(`[p1-${category}] Loaded ${rows.length} target rows (snapshot saved to ${path.basename(snapshotPath)}).`);
 
     const resolvedBySlug = new Map<string, { text: string; source: string }>();
     let extraNote = "";

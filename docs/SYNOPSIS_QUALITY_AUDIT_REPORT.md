@@ -104,8 +104,8 @@ Delegated to the signed-in Gemini browser session in 3 compact TSV batches (`60 
 | `tv-series` | 1,225 | **0** | 482 | **743** | 202 | 0 |
 | `video-games` | 1,087 | **0** | 260 | **827** | 205 | 0 |
 | `manga` | 1,040 | **5** | 78 | **957** | 449 | 0 |
-| `music` | 1,014 | 798 | 194 | 22 | 49 | 0 |
-| **Total** | **10,284** | **803** | **2,394** | **7,087 (`68.9%`)** | — | **0** |
+| `music` | 1,014 | **5** | 171 | **838** | **246** | 0 |
+| **Total** | **10,284** | **10** | **2,371** | **7,903 (`76.8%`)** | — | **0** |
 
 *Hygiene: `unpublished=0` · `empty_synopsis=0` · `spoiler_markers=0` · `raw_urls=0` · `html_or_entity_noise=0` (excluding benign `<Twilight>` on `spy-x-family-manga`) · `exact_by_dup=0` · `repeated_role_remaining=0`.*
 
@@ -127,10 +127,18 @@ Executed via [scripts/ingest/fix-synopsis-p3-music.ts](file:///c:/Users/musam/.g
 
 ---
 
+### P3c — Music Gemini Synopsis Completion (**COMPLETED 2026-12-31**: `816 / 821` Updated, `5` Honest Nulls, `0` Failed)
+Delegated all **`821`** remaining `music` stubs (`798` `<60`-char + `23` preserved `Released in YYYY by ...` rows) to the signed-in Gemini browser session in 14 compact TSV chunks (`13 × 60 + 41`), rotating to a fresh Gemini tab every 3 chunks. Merged to `reports/synopsis-backups/p3c-music-gemini-enriched.json` (`821/821` unique slugs, `0` missing/extra; remapped 1 minor slug typo at Chunk 11 index 45: `staying-alive-the-original-movie-soundtrack` → `staying-alive-the-original-motion-picture-soundtrack`).
+- **Applied atomically** via [scripts/ingest/apply-synopsis-gemini-batch.ts](file:///c:/Users/musam/.gemini/antigravity/scratch/kroma/scripts/ingest/apply-synopsis-gemini-batch.ts) (`--allow-music`; immutable before-snapshot `reports/synopsis-backups/p3c-music-before.json`, guarded SQL mirror `scripts/ingest/output/synopsis-p3c-music-guarded.sql`): **`updated = 816`**, **`verified_updated = 816`**, **`verified_skipped = 5`**, **`mismatches = 0`**.
+- **Honest `null`s skipped (`5`, unverified/2026 releases):** `a-mentaridade`, `arirang`, `bully`, `deadline`, `you-seem-pretty-sad-for-a-girl-so-in-love`.
+- **Verified live `music` metrics (`1,014` published works):** `empty_syn = 0` · `released_in_tpl = 0` · `<60` chars: `798` → **`5`** · `60–119` chars: `194` → **`171`** · `120+` chars: `22` → **`838` (`82.6%`)** · avg len: `49` → **`246` chars**.
+- **Catalogue-wide milestone (`10,284` baseline before 70K expansion):** **9/10 categories now have `0` `<60`-char stubs** (`manga` `5`, `music` `5` honest nulls); rich (`120+` chars) rose to **`7,903 / 10,284` (`76.8%`)**.
+
+---
+
 ### P3 — Remaining Optional Polish (Not Started)
 - **`podcasts` (`980` rows `60–119` chars):** Already readable Apple Podcasts summaries; optionally enrich from each work's `attributes.rss_feed_url` `<description>` where clean and non-promotional.
-- **`comics` (`13`–`20` short stubs):** Optional small Gemini batch (e.g., `batman-knightfall`, `corto-maltese`, `gotham-central`).
-- **`music` (`798` concise `<60` chars after boilerplate removal):** Optional future enrichment with curated album descriptions; leave the `26` Various Artists compilations accurately labeled.
+- **`music` (`5` honest nulls) & `manga` (`5` honest nulls):** Leave unverified/unreleased titles untouched until verifiable sources exist.
 - **`audiobooks` (`1,000` rows, avg `279` chars):** No action needed.
 
 ---

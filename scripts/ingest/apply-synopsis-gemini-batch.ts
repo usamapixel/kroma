@@ -74,7 +74,7 @@ const EXACT_BY_DUP_RE = /(?:^|\s)(by [^,;]{2,50})\s+\1(?=[.,;!\s]|$)/i;
 const REPEATED_ROLE_RE =
   /(directed by|developed by|produced by|created by|published by)[^,;]{2,60}\1/i;
 const TEMPLATE_STUB_RE =
-  /^\d{4}\s+(?:novel|book|novella|play|poem|work|story|collection|essay|treatise|film|video game|anime|manga|television series|comic)\s+by\b/i;
+  /^\d{4}\s+(?:novel|book|novella|play|poem|work|story|collection|essay|treatise|film|video game|anime|manga|television series|comic|album|studio album|ep|soundtrack|compilation album|live album)\s+by\b/i;
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -84,6 +84,7 @@ function parseArgs() {
   };
   return {
     mode: args.includes("--apply") ? "--apply" : "--dry-run",
+    allowMusic: args.includes("--allow-music"),
     allowlist: get("--allowlist", "reports/synopsis-backups/p3b-nonmusic-for-gemini.json"),
     input: get("--input", "reports/synopsis-backups/p3b-nonmusic-gemini-enriched.json"),
     beforeOut: get("--before-out", "reports/synopsis-backups/p3b-nonmusic-before.json"),
@@ -223,12 +224,16 @@ async function main() {
   try {
     await client.connect();
 
+    const catFilterSql = args.allowMusic
+      ? "mc.slug = 'music'"
+      : "mc.slug <> 'music'";
+
     const liveRes = await client.query<LiveWorkRow>(
       `SELECT w.slug, mc.slug AS category, w.title, w.synopsis, w.updated_at::text AS updated_at
        FROM public.works w
        JOIN public.media_categories mc ON mc.id = w.category_id
        WHERE w.is_published = TRUE
-         AND mc.slug <> 'music'
+         AND ${catFilterSql}
          AND w.slug = ANY($1::text[])
        ORDER BY mc.slug, w.slug`,
       [allowSlugs]
@@ -254,7 +259,9 @@ async function main() {
     const skipped: SkippedItem[] = [];
 
     for (const row of liveRows) {
-      if (row.synopsis.length >= 90) {
+      const hasReleasedInBoilerplate =
+        args.allowMusic && /Released in \d{4} by/i.test(row.synopsis);
+      if (row.synopsis.length >= 90 && !hasReleasedInBoilerplate) {
         skipped.push({
           slug: row.slug,
           category: row.category,
@@ -403,7 +410,7 @@ async function main() {
        FROM public.works w
        JOIN public.media_categories mc ON mc.id = w.category_id
        WHERE w.is_published = TRUE
-         AND mc.slug <> 'music'
+         AND ${catFilterSql}
          AND w.slug = ANY($1::text[])
        ORDER BY mc.slug, w.slug`,
       [allowSlugs]

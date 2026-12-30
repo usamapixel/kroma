@@ -49,16 +49,25 @@ Visible typos that looked broken on live `/media/<slug>` pages — **executed sa
 
 ---
 
-### P1 — API-Backed Short Stubs (`3,790` `<60`-char Works — Zero LLM Tokens!)
-All 5 categories already carry official external IDs in live Supabase:
+### P1 — API-Backed Short Stubs (**COMPLETED 2026-12-31**: `3,898 / 4,042` Updated, `144` Skipped, `0` Failed)
+Executed via [scripts/ingest/enrich-synopsis-p1.ts](file:///c:/Users/musam/.gemini/antigravity/scratch/kroma/scripts/ingest/enrich-synopsis-p1.ts) with immutable before-snapshots (`reports/synopsis-backups/p1-<category>-before.json`), HTML/entity/spoiler sanitization, single-transaction guarded `UPDATE`s, and zero LLM tokens. All **10** deferred P0 repeated-role rows were resolved cleanly (`repeated_role_remaining = 0`).
 
-| Order | Category | Rows `<60` chars | Official Source / Key Available | Notes |
-|---:|---|---:|---|---|
-| 1 | **`movies`** | **971** (`921` template) | TMDB `/movie/{id}` `overview` (`external_identifiers.provider = 'tmdb'`, `movie-<id>`) | Uses existing local `TMDB_READ_ACCESS_TOKEN`; biggest UX impact |
-| 2 | **`manga`** | **889** *(subsumes `138` P0 rows!)* | AniList GraphQL (50/req) `description` (`mal` `manga-<id>`) | Reuse existing AniList HTML/Markdown sanitizer |
-| 3 | **`video-games`** | **773** (`580` template) | Steam Store `appdetails` `short_description` (`attributes.extra_identifiers.steam_app_id`) | Filter HTML tags/entities cleanly; keep game tagline concise |
-| 4 | **`anime`** | **584** (`322` template) | AniList GraphQL (50/req) `description` (`mal` `anime-<id>`) | Reuse existing AniList GraphQL batching & sanitizer |
-| 5 | **`tv-series`** | **573** | TMDB `/tv/{id}` `overview` (`external_identifiers.provider = 'tmdb'`, `tv-<id>`) | Uses existing local `TMDB_READ_ACCESS_TOKEN` |
+| Category | Source API | Attempted | Updated | Skipped | Failed | `<60` Before → After | `120+` Before → After | Avg Len Before → After |
+|---|---|---:|---:|---:|---:|---|---|---|
+| `movies` | TMDB | 981 | **980** | 1 | 0 | `971` → **`1`** | `93` → **`1,025`** | `55` → **`270`** |
+| `tv-series` | TMDB | 573 | **571** | 2 | 0 | `573` → **`2`** | `214` → **`741`** | `87` → **`201`** |
+| `anime` | AniList | 772 | **758** | 14 | 0 | `584` → **`10`** | `49` → **`794`** | `79` → **`404`** |
+| `manga` | AniList | 927 | **918** | 9 | 0 | `889` → **`9`** | `49` → **`953`** | `61` → **`448`** |
+| `video-games` | Steam Store | 789 | **671** | 118* | 0 | `773` → **`118`** | `112` → **`714`** | `66` → **`178`** |
+| **Total** | — | **4,042** | **3,898** | **144** | **0** | **`3,790` → `140`** | **`517` → `4,227`** | — |
+
+*\*`61` of the `118` skipped `video-games` rows hit Steam's 200-req/5-min rate limit and remain uncached in `reports/synopsis-backups/p1-steam-cache.json` for an easy quick retry.*
+
+**Post-P1 Catalogue-Wide Live Verification (`10,051` Published Works):**
+- `empty_synopsis`: **`0`** · `spoiler_markers`: **`0`** · `html_or_entity_noise`: **`0`** · `exact_by_dup`: **`0`** · `repeated_role_remaining`: **`0`** · `bad_overwrites`: **`0`**.
+- Rich (`120+` chars): **`2,329` → `6,039` (`60.1%`, `+3,710`)** · Short (`<60` chars): **`4,602` → `954` (`-3,648`, `-79.3%`)**.
+
+*(Post-run optimization: `enrich-synopsis-p1.ts` now uses bulk `unnest()` updates inside `BEGIN; ... COMMIT;` for instant future retries.)*
 
 ---
 

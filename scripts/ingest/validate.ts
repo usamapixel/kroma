@@ -174,15 +174,17 @@ export function validateCandidate(
   }
 
   if (candidate.releaseYear !== null) {
+    const minYear = candidate.categorySlug === "books" ? -3000 : 1800;
+    const maxYear = 2100;
     if (
       !Number.isInteger(candidate.releaseYear) ||
-      candidate.releaseYear < 1800 ||
-      candidate.releaseYear > 2100
+      candidate.releaseYear < minYear ||
+      candidate.releaseYear > maxYear
     ) {
       errors.push({
         field: "releaseYear",
         code: "INVALID_RELEASE_YEAR",
-        message: `release_year '${candidate.releaseYear}' is out of range (1800–2100).`,
+        message: `release_year '${candidate.releaseYear}' is out of range (${minYear}–${maxYear}).`,
       });
     }
   }

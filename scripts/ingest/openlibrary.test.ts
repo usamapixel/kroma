@@ -500,4 +500,47 @@ describe("Open Library Ingestion Adapter", () => {
     assert.ok(!sql.includes("TRUE, FALSE, FALSE")); // never publishes
     assert.ok(sql.includes("FALSE, FALSE, FALSE")); // is_published, is_featured, is_trending all FALSE
   });
+
+  it("allows BCE and pre-1800 release years for books while enforcing 1800+ for non-books", () => {
+    const artOfWar = normalizeOpenLibraryWork({
+      canonicalWorkId: "OL14933414W",
+      work: { title: "The Art of War", description: "Ancient Chinese military treatise." },
+      authors: [{ key: "/authors/OL12345A", name: "Sun Tzu" }],
+      wikidataQid: "Q8251",
+      override: {
+        slug: "the-art-of-war",
+        originCountry: "CN",
+        originalLanguage: "zh",
+        releaseYear: -500,
+        status: "classic",
+      },
+    });
+    const bceResult = validateCandidate(artOfWar);
+    assert.equal(bceResult.valid, true, JSON.stringify(bceResult.errors));
+
+    const donQuixote = normalizeOpenLibraryWork({
+      canonicalWorkId: "OL27513W",
+      work: { title: "Don Quixote", description: "Spanish chivalric novel." },
+      authors: [{ key: "/authors/OL23456A", name: "Miguel de Cervantes" }],
+      wikidataQid: "Q480",
+      override: {
+        slug: "don-quixote",
+        originCountry: "ES",
+        originalLanguage: "es",
+        releaseYear: 1605,
+        status: "classic",
+      },
+    });
+    const earlyModernResult = validateCandidate(donQuixote);
+    assert.equal(earlyModernResult.valid, true, JSON.stringify(earlyModernResult.errors));
+
+    const badNonBook: NormalizedWorkCandidate = {
+      ...donQuixote,
+      categorySlug: "movies",
+      releaseYear: 1700,
+    };
+    const movieResult = validateCandidate(badNonBook);
+    assert.equal(movieResult.valid, false);
+    assert.ok(movieResult.errors.some((e) => e.code === "INVALID_RELEASE_YEAR"));
+  });
 });

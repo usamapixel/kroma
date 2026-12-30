@@ -7,8 +7,10 @@ import {
   FileText,
   Film,
   Gamepad2,
+  Headphones,
   Layers,
   PanelsTopLeft,
+  Radio,
   ScrollText,
   Sparkles,
   Tv,
@@ -31,6 +33,8 @@ const ICONS: Record<CategoryIconName, React.ComponentType<LucideProps>> = {
   PanelsTopLeft,
   FileText,
   Layers,
+  Headphones,
+  Radio,
 };
 
 interface CategoryIconProps extends LucideProps {

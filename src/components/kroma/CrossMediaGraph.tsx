@@ -4,11 +4,23 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { KROMA_CATEGORIES, type KromaCategory } from "@/lib/kroma-categories";
 
+export type VerifiedRelationType =
+  | "adaptation_of"
+  | "sequel_to"
+  | "prequel_to"
+  | "spinoff_of"
+  | "same_universe"
+  | "shared_character"
+  | "documented_influence"
+  | "soundtrack_for"
+  | "remake_of"
+  | "companion_work";
+
 export interface VerifiedConnectionEdge {
   target_slug: string;
   target_title: string;
   target_category: KromaCategory;
-  relation_type: "adaptation_of" | "soundtrack_for" | "sequel_to" | "companion_work";
+  relation_type: VerifiedRelationType;
   evidence_summary?: string;
 }
 
@@ -18,15 +30,26 @@ interface CrossMediaGraphProps {
   connections: VerifiedConnectionEdge[];
 }
 
-const RELATION_LABELS: Record<VerifiedConnectionEdge["relation_type"], string> = {
+const RELATION_LABELS: Record<VerifiedRelationType, string> = {
   adaptation_of: "Adaptation",
-  soundtrack_for: "Soundtrack",
   sequel_to: "Sequel",
+  prequel_to: "Prequel",
+  spinoff_of: "Spin-off",
+  same_universe: "Same Universe",
+  shared_character: "Shared Character",
+  documented_influence: "Influence",
+  soundtrack_for: "Soundtrack",
+  remake_of: "Remake",
   companion_work: "Companion",
 };
 
 export function CrossMediaGraph({ centerTitle, centerCategory, connections }: CrossMediaGraphProps) {
   const [filterRel, setFilterRel] = useState<string>("all");
+
+  const filterOptions = useMemo(() => {
+    const unique = Array.from(new Set(connections.map((c) => c.relation_type)));
+    return ["all", ...unique];
+  }, [connections]);
 
   const filtered = useMemo(
     () => (filterRel === "all" ? connections : connections.filter((c) => c.relation_type === filterRel)),
@@ -47,7 +70,7 @@ export function CrossMediaGraph({ centerTitle, centerCategory, connections }: Cr
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {["all", "adaptation_of", "soundtrack_for", "sequel_to", "companion_work"].map((rel) => (
+          {filterOptions.map((rel) => (
             <button
               key={rel}
               type="button"
@@ -58,7 +81,7 @@ export function CrossMediaGraph({ centerTitle, centerCategory, connections }: Cr
                   : "border border-white/10 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              {rel === "all" ? "All" : RELATION_LABELS[rel as VerifiedConnectionEdge["relation_type"]]}
+              {rel === "all" ? "All" : RELATION_LABELS[rel as VerifiedRelationType]}
             </button>
           ))}
         </div>
@@ -79,7 +102,7 @@ export function CrossMediaGraph({ centerTitle, centerCategory, connections }: Cr
             return (
               <Link
                 key={`${edge.target_slug}-${edge.relation_type}`}
-                href={`/works/${edge.target_slug}`}
+                href={`/media/${edge.target_slug}`}
                 className="group flex flex-col justify-between rounded-xl border border-white/10 bg-zinc-900/60 p-3.5 hover:border-white/25 hover:bg-zinc-900 transition"
               >
                 <div className="flex items-center justify-between gap-2">

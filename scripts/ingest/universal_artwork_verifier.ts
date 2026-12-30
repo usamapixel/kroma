@@ -196,6 +196,73 @@ function loadEnvLocalKey(key: string): string {
   }
 }
 
+async function resolveOpenLibraryWorkCovers(olid: string): Promise<string[]> {
+  const urls: string[] = [];
+  const seen = new Set<string>();
+  const pushCoverId = (id: unknown) => {
+    const n = Number(id);
+    if (Number.isFinite(n) && n > 0) {
+      const u = `https://covers.openlibrary.org/b/id/${Math.trunc(n)}-L.jpg?default=false`;
+      if (!seen.has(u)) {
+        seen.add(u);
+        urls.push(u);
+      }
+    }
+  };
+  const pushIsbn = (raw: unknown) => {
+    const clean = String(raw ?? "").replace(/[^0-9Xx]/g, "");
+    if (clean.length === 10 || clean.length === 13) {
+      const u = `https://covers.openlibrary.org/b/isbn/${clean}-L.jpg?default=false`;
+      if (!seen.has(u)) {
+        seen.add(u);
+        urls.push(u);
+      }
+    }
+  };
+
+  try {
+    const workRes = await fetch(`https://openlibrary.org/works/${olid}.json`, {
+      headers: { "User-Agent": UA },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (workRes.ok) {
+      const data = (await workRes.json()) as { covers?: unknown[] };
+      for (const c of Array.isArray(data?.covers) ? data.covers : []) {
+        pushCoverId(c);
+        if (urls.length >= 3) break;
+      }
+    }
+    if (urls.length === 0) {
+      const edRes = await fetch(`https://openlibrary.org/works/${olid}/editions.json?limit=8`, {
+        headers: { "User-Agent": UA },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (edRes.ok) {
+        const edData = (await edRes.json()) as {
+          entries?: Array<{ covers?: unknown[]; isbn_13?: unknown[] }>;
+        };
+        const isbns: unknown[] = [];
+        for (const entry of Array.isArray(edData?.entries) ? edData.entries : []) {
+          for (const c of Array.isArray(entry?.covers) ? entry.covers : []) {
+            pushCoverId(c);
+            if (urls.length >= 3) break;
+          }
+          if (urls.length >= 3) break;
+          for (const isbn of Array.isArray(entry?.isbn_13) ? entry.isbn_13 : []) {
+            if (isbns.length < 2) isbns.push(isbn);
+          }
+        }
+        if (urls.length === 0) {
+          for (const isbn of isbns) pushIsbn(isbn);
+        }
+      }
+    }
+  } catch {
+    // Clean fallback to empty candidate list on timeout or HTTP error
+  }
+  return urls;
+}
+
 async function fetchAndVerifyImage(url: string): Promise<{
   bytes: number;
   sha256: string;
@@ -289,8 +356,16 @@ async function main() {
       } else if (batch === "books" || batch === "comics") {
         if (r?.artwork?.verified_apple_books_cover_url) candidates.push(r.artwork.verified_apple_books_cover_url);
         if (r?.artwork?.primary_artwork_url) candidates.push(r.artwork.primary_artwork_url);
-        const olid = r?.identifiers?.openlibrary_work_id ?? r?.identifiers?.openlibrary_id;
+        const olid = String(r?.identifiers?.openlibrary_work_id ?? r?.identifiers?.openlibrary_id ?? "").trim();
+        if (/^OL\d+W$/i.test(olid)) {
+          const workCoverUrls = await resolveOpenLibraryWorkCovers(olid);
+          candidates.push(...workCoverUrls);
+        }
         if (olid) candidates.push(`https://covers.openlibrary.org/b/olid/${olid}-L.jpg?default=false`);
+        const isbn = String(r?.identifiers?.isbn13 ?? r?.identifiers?.isbn_13 ?? "").replace(/[^0-9Xx]/g, "");
+        if (isbn.length === 10 || isbn.length === 13) {
+          candidates.push(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`);
+        }
       }
 
       const uniqueCandidates = Array.from(new Set(candidates.filter(Boolean)));

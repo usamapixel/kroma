@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { AIConnectionsSection } from "@/components/media/AIConnectionsSection";
+import { AudioPreviewPlayer } from "@/components/kroma/AudioPreviewPlayer";
 import { DossierEntityLedger } from "@/components/media/DossierEntityLedger";
 import { MediaArtwork } from "@/components/media/MediaArtwork";
 import { MediaCard } from "@/components/media/MediaCard";
@@ -239,7 +240,25 @@ async function MediaDetailContent({ params }: PageProps) {
                     >
                       All Entries
                     </Link>
+                    {item.rssFeedUrl ? (
+                      <a
+                        href={item.rssFeedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center border border-[#121110]/30 px-4 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.15em] text-[#121110] transition hover:border-[#153EE8] hover:bg-[#153EE8] hover:text-[#FAF7F0]"
+                      >
+                        RSS Feed ↗
+                      </a>
+                    ) : null}
                   </div>
+                  {item.audioPreviewUrl ? (
+                    <div className="mt-5">
+                      <AudioPreviewPlayer
+                        src={item.audioPreviewUrl}
+                        title={item.title}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </div>

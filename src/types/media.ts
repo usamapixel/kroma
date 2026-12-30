@@ -13,7 +13,9 @@ export type PlannedMediaCategory =
   | "graphic-novels"
   | "books"
   | "documentaries"
-  | "music";
+  | "music"
+  | "audiobooks"
+  | "podcasts";
 
 /**
  * Supports all 15 planned categories with full autocomplete while allowing
@@ -109,6 +111,8 @@ export interface MediaItem {
   trending?: boolean;
   artwork: MediaArtworkSpec;
   primaryArtwork?: MediaAssetRecord | null;
+  audioPreviewUrl?: string;
+  rssFeedUrl?: string;
 }
 
 export interface WorkCreatorCredit {
@@ -256,7 +260,9 @@ export type CategoryIconName =
   | "Clapperboard"
   | "PanelsTopLeft"
   | "FileText"
-  | "Layers";
+  | "Layers"
+  | "Headphones"
+  | "Radio";
 
 export interface CategoryMeta {
   id: MediaCategory;

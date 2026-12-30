@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { KROMA_CATEGORIES, type KromaWorkSummary } from "@/lib/kroma-categories";
 import { AudioPreviewPlayer } from "./AudioPreviewPlayer";
@@ -14,14 +15,15 @@ export function KromaWorkCard({ work }: KromaWorkCardProps) {
 
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 transition hover:border-white/25">
-      <Link href={`/works/${work.slug}`} className="block">
+      <Link href={`/media/${work.slug}`} className="block">
         <div className={`relative w-full overflow-hidden bg-zinc-900 ${meta.aspectClass}`}>
           {work.cover_url ? (
-            <img
+            <Image
               src={work.cover_url}
               alt={work.title}
-              loading="lazy"
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+              fill
+              sizes="(max-width: 640px) 50vw, 25vw"
+              className="object-cover transition duration-300 group-hover:scale-[1.03]"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-xs text-zinc-500">
@@ -44,7 +46,7 @@ export function KromaWorkCard({ work }: KromaWorkCardProps) {
             </span>
             {work.release_year && <span className="text-xs tabular-nums text-zinc-500">{work.release_year}</span>}
           </div>
-          <Link href={`/works/${work.slug}`} className="mt-1.5 block font-semibold leading-snug text-zinc-100 group-hover:text-white line-clamp-2">
+          <Link href={`/media/${work.slug}`} className="mt-1.5 block font-semibold leading-snug text-zinc-100 group-hover:text-white line-clamp-2">
             {work.title}
           </Link>
           {work.creator_name && <p className="mt-0.5 truncate text-xs text-zinc-400">{work.creator_name}</p>}
@@ -52,7 +54,7 @@ export function KromaWorkCard({ work }: KromaWorkCardProps) {
 
         <div className="flex items-center justify-between gap-2 pt-1">
           {work.audio_preview_url ? (
-            <AudioPreviewPlayer src={work.audio_preview_url} title={work.title} compact />
+            <AudioPreviewPlayer src={work.audio_preview_url} title={work.title} compact variant="dark" />
           ) : (
             <span />
           )}

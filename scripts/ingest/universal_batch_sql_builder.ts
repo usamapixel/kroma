@@ -48,6 +48,149 @@ function escNum(val: unknown): string {
   return Number.isFinite(n) ? String(Math.trunc(n)) : "NULL";
 }
 
+function escPosInt(val: unknown): string {
+  if (val === null || val === undefined || val === "") return "NULL";
+  const n = Number(val);
+  return Number.isFinite(n) && Math.trunc(n) > 0 ? String(Math.trunc(n)) : "NULL";
+}
+
+const COUNTRY_NAME_TO_ISO2: Record<string, string> = {
+  "united states": "US",
+  "united states of america": "US",
+  "usa": "US",
+  "u.s.": "US",
+  "u.s.a.": "US",
+  "united kingdom": "GB",
+  "uk": "GB",
+  "great britain": "GB",
+  "england": "GB",
+  "scotland": "GB",
+  "wales": "GB",
+  "northern ireland": "GB",
+  "japan": "JP",
+  "france": "FR",
+  "germany": "DE",
+  "west germany": "DE",
+  "east germany": "DE",
+  "weimar republic": "DE",
+  "nazi germany": "DE",
+  "italy": "IT",
+  "spain": "ES",
+  "canada": "CA",
+  "australia": "AU",
+  "new zealand": "NZ",
+  "south korea": "KR",
+  "korea": "KR",
+  "republic of korea": "KR",
+  "north korea": "KP",
+  "china": "CN",
+  "people's republic of china": "CN",
+  "hong kong": "HK",
+  "taiwan": "TW",
+  "india": "IN",
+  "russia": "RU",
+  "russian federation": "RU",
+  "russian empire": "RU",
+  "soviet union": "SU",
+  "ussr": "SU",
+  "mexico": "MX",
+  "brazil": "BR",
+  "argentina": "AR",
+  "sweden": "SE",
+  "denmark": "DK",
+  "norway": "NO",
+  "finland": "FI",
+  "netherlands": "NL",
+  "kingdom of the netherlands": "NL",
+  "belgium": "BE",
+  "switzerland": "CH",
+  "austria": "AT",
+  "poland": "PL",
+  "czech republic": "CZ",
+  "czechia": "CZ",
+  "czechoslovakia": "CS",
+  "ireland": "IE",
+  "portugal": "PT",
+  "greece": "GR",
+  "turkey": "TR",
+  "iran": "IR",
+  "israel": "IL",
+  "egypt": "EG",
+  "south africa": "ZA",
+  "thailand": "TH",
+  "indonesia": "ID",
+  "philippines": "PH",
+  "vietnam": "VN",
+  "singapore": "SG",
+  "malaysia": "MY",
+  "colombia": "CO",
+  "chile": "CL",
+  "peru": "PE",
+  "hungary": "HU",
+  "romania": "RO",
+  "ukraine": "UA",
+  "iceland": "IS",
+  "lebanon": "LB",
+  "morocco": "MA",
+  "nigeria": "NG",
+  "pakistan": "PK",
+  "yugoslavia": "YU",
+  "serbia": "RS",
+  "croatia": "HR",
+  "bosnia and herzegovina": "BA",
+  "slovenia": "SI",
+  "slovakia": "SK",
+  "bulgaria": "BG",
+  "estonia": "EE",
+  "latvia": "LV",
+  "lithuania": "LT",
+  "georgia": "GE",
+  "armenia": "AM",
+  "kazakhstan": "KZ",
+  "cuba": "CU",
+  "uruguay": "UY",
+  "venezuela": "VE",
+  "ecuador": "EC",
+  "panama": "PA",
+  "dominican republic": "DO",
+  "puerto rico": "PR",
+  "kenya": "KE",
+  "ghana": "GH",
+  "senegal": "SN",
+  "tunisia": "TN",
+  "algeria": "DZ",
+  "saudi arabia": "SA",
+  "united arab emirates": "AE",
+  "qatar": "QA",
+  "jordan": "JO",
+  "iraq": "IQ",
+  "syria": "SY",
+  "palestine": "PS",
+  "luxembourg": "LU",
+  "malta": "MT",
+  "cyprus": "CY",
+  "monaco": "MC",
+  "liechtenstein": "LI",
+  "bangladesh": "BD",
+  "sri lanka": "LK",
+  "nepal": "NP",
+  "cambodia": "KH",
+  "myanmar": "MM",
+  "mongolia": "MN",
+  "bhutan": "BT",
+};
+
+function normalizeCountryCode(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  if (/^[A-Za-z]{2}$/.test(trimmed)) return trimmed.toUpperCase();
+  const first = trimmed.split(/[,/]/)[0]?.trim().toLowerCase() ?? "";
+  if (!first) return null;
+  if (/^[a-z]{2}$/.test(first)) return first.toUpperCase();
+  return COUNTRY_NAME_TO_ISO2[first] ?? null;
+}
+
 function escJsonb(obj: Record<string, unknown>): string {
   const cleaned: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) {
@@ -76,42 +219,110 @@ function normalizeEditionCode(rawCode: string | undefined, categorySlug: string)
   return rawCode.replace(/^[A-Z]{2,4}(\s*·\s*)/, `${targetPrefix}$1`);
 }
 
-function buildExternalUrl(provider: string, id: string): string | null {
-  const v = id.trim();
+interface NormalizedExtId {
+  provider: string;
+  externalId: string;
+  externalUrl: string | null;
+}
+
+function normalizeExternalIdentifier(rawProvider: string, rawVal: string): NormalizedExtId | null {
+  const v = rawVal.trim();
   if (!v) return null;
-  if (/^https?:\/\//i.test(v)) return v;
-  switch (provider) {
+  switch (rawProvider) {
     case "wikidata_qid":
-      return `https://www.wikidata.org/wiki/${v}`;
-    case "tmdb_movie_id":
-      return `https://www.themoviedb.org/movie/${v}`;
-    case "tmdb_tv_id":
-      return `https://www.themoviedb.org/tv/${v}`;
+    case "wikidata":
+      return {
+        provider: "wikidata",
+        externalId: v,
+        externalUrl: `https://www.wikidata.org/wiki/${v}`,
+      };
+    case "tmdb_movie_id": {
+      const bare = v.replace(/^movie-/, "");
+      return {
+        provider: "tmdb",
+        externalId: `movie-${bare}`,
+        externalUrl: `https://www.themoviedb.org/movie/${bare}`,
+      };
+    }
+    case "tmdb_tv_id": {
+      const bare = v.replace(/^tv-/, "");
+      return {
+        provider: "tmdb",
+        externalId: `tv-${bare}`,
+        externalUrl: `https://www.themoviedb.org/tv/${bare}`,
+      };
+    }
     case "imdb_id":
-      return `https://www.imdb.com/title/${v}/`;
-    case "steam_app_id":
-      return `https://store.steampowered.com/app/${v}/`;
+    case "imdb":
+      return {
+        provider: "imdb",
+        externalId: v,
+        externalUrl: `https://www.imdb.com/title/${v}/`,
+      };
     case "igdb_slug":
-      return `https://www.igdb.com/games/${v}`;
+    case "igdb_id":
+    case "igdb":
+      return {
+        provider: "igdb",
+        externalId: v,
+        externalUrl: `https://www.igdb.com/games/${v}`,
+      };
     case "mal_anime_id":
-      return `https://myanimelist.net/anime/${v}`;
+      return {
+        provider: "mal",
+        externalId: v,
+        externalUrl: `https://myanimelist.net/anime/${v}`,
+      };
     case "mal_manga_id":
-      return `https://myanimelist.net/manga/${v}`;
-    case "ann_anime_id":
-      return `https://www.animenewsnetwork.com/encyclopedia/anime.php?id=${v}`;
-    case "ann_manga_id":
-      return `https://www.animenewsnetwork.com/encyclopedia/manga.php?id=${v}`;
+      return {
+        provider: "mal",
+        externalId: v,
+        externalUrl: `https://myanimelist.net/manga/${v}`,
+      };
+    case "mal_id":
+    case "mal":
+      return {
+        provider: "mal",
+        externalId: v,
+        externalUrl: null,
+      };
+    case "anilist_id":
+    case "anilist":
+      return {
+        provider: "anilist",
+        externalId: v,
+        externalUrl: null,
+      };
     case "openlibrary_work_id":
     case "openlibrary_id":
-      return `https://openlibrary.org/works/${v}`;
-    case "apple_books_id":
-      return `https://books.apple.com/us/audiobook/id${v}`;
-    case "apple_podcast_id":
-      return `https://podcasts.apple.com/us/podcast/id${v}`;
-    case "spotify_album_id":
-      return `https://open.spotify.com/album/${v}`;
+    case "openlibrary":
+      return {
+        provider: "openlibrary",
+        externalId: v,
+        externalUrl: `https://openlibrary.org/works/${v}`,
+      };
+    case "isbn":
+    case "isbn13":
+    case "isbn10":
+      return {
+        provider: "isbn",
+        externalId: v,
+        externalUrl: `https://openlibrary.org/isbn/${v}`,
+      };
     case "musicbrainz_release_group_id":
-      return `https://musicbrainz.org/release-group/${v}`;
+    case "musicbrainz":
+      return {
+        provider: "musicbrainz",
+        externalId: v,
+        externalUrl: `https://musicbrainz.org/release-group/${v}`,
+      };
+    case "vndb_id":
+    case "vndb":
+      return {
+        provider: "vndb",
+        externalId: v,
+        externalUrl: `https://vndb.org/${v}`,
+      };
     default:
       return null;
   }
@@ -135,6 +346,7 @@ function parseArgs() {
 }
 
 interface BuilderRecord {
+  research_id?: string;
   proposed_slug: string;
   title?: string;
   album_title?: string;
@@ -183,6 +395,7 @@ interface BuilderRecord {
 }
 
 interface ArtworkEntry {
+  research_id?: string;
   proposed_slug: string;
   status?: string;
   public_url?: string;
@@ -212,20 +425,43 @@ function main() {
   const datasetCategory = Array.isArray(dataset) ? undefined : dataset.category;
 
   const artBySlug = new Map<string, ArtworkEntry & { public_url: string; byte_size: number; license_code: string }>();
+  const artByResearchId = new Map<string, ArtworkEntry & { public_url: string; byte_size: number; license_code: string }>();
   const artList = Array.isArray(artReport) ? artReport : (artReport.results ?? []);
   for (const a of artList) {
     const publicUrl = a.public_url ?? a.url;
     if (a.status === "passed" && publicUrl && a.sha256_hash) {
-      artBySlug.set(a.proposed_slug, {
+      const normalized = {
         ...a,
         public_url: publicUrl,
         byte_size: Number(a.byte_size ?? a.bytes ?? 0),
         license_code: a.license_code ?? "editorial-unverified",
-      });
+      };
+      artBySlug.set(a.proposed_slug, normalized);
+      if (a.research_id) artByResearchId.set(a.research_id, normalized);
     }
   }
 
-  const validRecords = records.filter((r) => artBySlug.has(r.proposed_slug));
+  const resolvedEntries: Array<{
+    record: BuilderRecord;
+    slug: string;
+    art: ArtworkEntry & { public_url: string; byte_size: number; license_code: string };
+  }> = [];
+  const seenResolvedSlugs = new Set<string>();
+  const seenResolvedSha256 = new Set<string>();
+  for (const r of records) {
+    const byId = r.research_id ? artByResearchId.get(r.research_id) : undefined;
+    const bySlug = artBySlug.get(r.proposed_slug);
+    const art = byId ?? bySlug;
+    if (!art) continue;
+    const slug = art.proposed_slug || r.proposed_slug;
+    const sha = art.sha256_hash;
+    if (seenResolvedSlugs.has(slug)) continue;
+    if (sha && seenResolvedSha256.has(sha)) continue;
+    seenResolvedSlugs.add(slug);
+    if (sha) seenResolvedSha256.add(sha);
+    resolvedEntries.push({ record: r, slug, art });
+  }
+  const validRecords = resolvedEntries.map((e) => e.record);
 
   const genreStmts: string[] = [];
   const creatorStmts: string[] = [];
@@ -242,8 +478,7 @@ function main() {
   const seenCreators = new Set<string>();
   const seenOrgs = new Set<string>();
 
-  for (const r of validRecords) {
-    const slug: string = r.proposed_slug;
+  for (const { record: r, slug, art } of resolvedEntries) {
     const title: string = r.title ?? r.album_title ?? slug;
     const catSlug: string = String(r.category ?? datasetCategory ?? "").toLowerCase();
     const edCode = normalizeEditionCode(r.tentative_edition_code, catSlug);
@@ -329,6 +564,33 @@ function main() {
     }
 
     // 4. Work (exact live public.works columns, strictly unpublished)
+    const rawCountry = r.origin_country ?? r.original_country ?? null;
+    const isoCountry = normalizeCountryCode(rawCountry);
+    const rawReleaseYear = r.release_year !== null && r.release_year !== undefined && r.release_year !== "" ? Number(r.release_year) : NaN;
+    const rawEndYear = r.end_year !== null && r.end_year !== undefined && r.end_year !== "" ? Number(r.end_year) : NaN;
+    const safeEndYear =
+      Number.isFinite(rawEndYear) && (!Number.isFinite(rawReleaseYear) || Math.trunc(rawEndYear) >= Math.trunc(rawReleaseYear))
+        ? rawEndYear
+        : null;
+
+    // 5. External Identifiers (separate live CHECK-allowed providers from extra JSONB identifiers)
+    const ids = r.identifiers ?? {};
+    const extraIdentifiers: Record<string, string> = {};
+    const workExtIdStmts: string[] = [];
+    for (const [provider, val] of Object.entries(ids)) {
+      if (!val) continue;
+      const extId = String(val).trim();
+      if (!extId) continue;
+      const normalized = normalizeExternalIdentifier(provider, extId);
+      if (normalized) {
+        workExtIdStmts.push(
+          `INSERT INTO public.external_identifiers (work_id, provider, external_id, external_url) SELECT w.id, ${esc(normalized.provider)}, ${esc(normalized.externalId)}, ${esc(normalized.externalUrl)} FROM public.works w WHERE w.slug = ${esc(slug)} ON CONFLICT DO NOTHING;`
+        );
+      } else {
+        extraIdentifiers[provider] = extId;
+      }
+    }
+
     const attributes: Record<string, unknown> = {
       subtype: r.subtype ?? null,
       audio_preview_url: r.audio_preview_url ?? r.preview_url ?? null,
@@ -342,35 +604,27 @@ function main() {
       primary_genre: r.primary_genre ?? null,
       platforms: Array.isArray(r.platforms) && r.platforms.length > 0 ? r.platforms : null,
       latest_release_date: r.latest_release_date ?? null,
+      origin_country_name: !isoCountry && rawCountry ? rawCountry : null,
+      extra_identifiers: Object.keys(extraIdentifiers).length > 0 ? extraIdentifiers : null,
     };
 
     const releaseDate = r.release_date ?? r.first_air_date ?? null;
     const validIsoDate = typeof releaseDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(releaseDate) ? releaseDate : null;
 
     workStmts.push(
-      `INSERT INTO public.works (slug, category_id, title, sort_title, edition_code, release_year, release_date, end_year, origin_country, original_language, synopsis, attributes, is_published, is_featured, is_trending) VALUES (${esc(slug)}, (SELECT id FROM public.media_categories WHERE slug = ${esc(catSlug)}), ${esc(title)}, ${esc(makeSortTitle(title))}, ${esc(edCode)}, ${escNum(r.release_year)}, ${esc(validIsoDate)}, ${escNum(r.end_year)}, ${esc(r.origin_country ?? r.original_country)}, ${esc(r.original_language)}, ${esc(synopsis)}, ${escJsonb(attributes)}, FALSE, FALSE, FALSE) ON CONFLICT (slug) DO NOTHING;`
+      `INSERT INTO public.works (slug, category_id, title, sort_title, edition_code, release_year, release_date, end_year, origin_country, original_language, synopsis, attributes, is_published, is_featured, is_trending) VALUES (${esc(slug)}, (SELECT id FROM public.media_categories WHERE slug = ${esc(catSlug)}), ${esc(title)}, ${esc(makeSortTitle(title))}, ${esc(edCode)}, ${escNum(r.release_year)}, ${esc(validIsoDate)}, ${escNum(safeEndYear)}, ${esc(isoCountry)}, ${esc(r.original_language)}, ${esc(synopsis)}, ${escJsonb(attributes)}, FALSE, FALSE, FALSE) ON CONFLICT (slug) DO NOTHING;`
     );
 
-    // 5. External Identifiers
-    const ids = r.identifiers ?? {};
-    for (const [provider, val] of Object.entries(ids)) {
-      if (!val) continue;
-      const extId = String(val).trim();
-      if (!extId) continue;
-      const extUrl = buildExternalUrl(provider, extId);
-      extIdStmts.push(
-        `INSERT INTO public.external_identifiers (work_id, provider, external_id, external_url) SELECT w.id, ${esc(provider)}, ${esc(extId)}, ${esc(extUrl)} FROM public.works w WHERE w.slug = ${esc(slug)} ON CONFLICT DO NOTHING;`
-      );
-    }
+    extIdStmts.push(...workExtIdStmts);
 
-    // 6. Media Assets + Work Media Assets (exact live columns: public_url, byte_size, width_px, height_px, asset_id)
-    const art = artBySlug.get(slug)!;
+    // 6. Media Assets + Work Media Assets (exact live columns: public_url, byte_size, width_px, height_px, asset_id, credit_line)
     const sourceName = art.source_name ?? r.artwork?.primary_artwork_source ?? art.host ?? "external_cdn";
     const sourceUrl = art.source_url ?? (Array.isArray(r.sources) ? r.sources[0] : null) ?? art.public_url;
     const attributionRequired = art.attribution_required === true ? "TRUE" : "FALSE";
+    const creditLine = `Artwork via ${sourceName} (editorial reference; rights not cleared)`;
 
     mediaStmts.push(
-      `INSERT INTO public.media_assets (storage_provider, public_url, mime_type, width_px, height_px, byte_size, sha256_hash, alt_text, source_name, source_url, license_code, attribution_required, object_position) VALUES ('external_cdn', ${esc(art.public_url)}, ${esc(art.mime_type)}, ${escNum(art.width_px)}, ${escNum(art.height_px)}, ${escNum(art.byte_size)}, ${esc(art.sha256_hash)}, ${esc(title)}, ${esc(sourceName)}, ${esc(sourceUrl)}, ${esc(art.license_code)}, ${attributionRequired}, 'center') ON CONFLICT DO NOTHING;`
+      `INSERT INTO public.media_assets (storage_provider, public_url, mime_type, width_px, height_px, byte_size, sha256_hash, alt_text, credit_line, source_name, source_url, license_code, attribution_required, object_position) VALUES ('external_cdn', ${esc(art.public_url)}, ${esc(art.mime_type)}, ${escPosInt(art.width_px)}, ${escPosInt(art.height_px)}, ${escPosInt(art.byte_size)}, ${esc(art.sha256_hash)}, ${esc(title)}, ${esc(creditLine)}, ${esc(sourceName)}, ${esc(sourceUrl)}, ${esc(art.license_code)}, ${attributionRequired}, 'center') ON CONFLICT DO NOTHING;`
     );
     workMediaStmts.push(
       `INSERT INTO public.work_media_assets (work_id, asset_id, asset_role, is_primary, display_order) SELECT w.id, m.id, 'cover', TRUE, 0 FROM public.works w, public.media_assets m WHERE w.slug = ${esc(slug)} AND m.public_url = ${esc(art.public_url)} ON CONFLICT (work_id, asset_id, asset_role) DO NOTHING;`

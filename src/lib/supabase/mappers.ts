@@ -1,5 +1,6 @@
 import { isAllowedAuthenticArtworkUrl } from "@/lib/artwork-validation";
 import { getCategoryPresentation } from "@/lib/category-registry";
+import { isSafeHttpUrl } from "@/lib/connection-labels";
 import type {
   AiConnectionRecord,
   ArtworkMotif,
@@ -303,6 +304,17 @@ export function mapWorkRow(row: DbWorkCardRow): MediaItem {
   }
   const additionalCredits = creditSet.size > 0 ? Array.from(creditSet) : undefined;
 
+  const attrs =
+    row.attributes && typeof row.attributes === "object"
+      ? (row.attributes as Record<string, unknown>)
+      : null;
+  const rawAudio =
+    typeof attrs?.audio_preview_url === "string"
+      ? attrs.audio_preview_url
+      : undefined;
+  const rawRss =
+    typeof attrs?.rss_feed_url === "string" ? attrs.rss_feed_url : undefined;
+
   return {
     id: row.id,
     slug: row.slug,
@@ -325,6 +337,8 @@ export function mapWorkRow(row: DbWorkCardRow): MediaItem {
     trending: row.is_trending,
     artwork: buildArtworkSpec(row, categorySlug),
     primaryArtwork: selectPrimaryArtwork(row.slug, row.work_media_assets),
+    audioPreviewUrl: isSafeHttpUrl(rawAudio) ? rawAudio : undefined,
+    rssFeedUrl: isSafeHttpUrl(rawRss) ? rawRss : undefined,
   };
 }
 

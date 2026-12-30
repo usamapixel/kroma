@@ -1,6 +1,6 @@
 # KROMA — Master Project State & IDE Handover
 
-> **Last Verified:** 2026-12-31 (verified directly against live Supabase `mvfudmofuipntkdowvuv` — **10,051 published works across 10 active categories** — and production Vercel)
+> **Last Verified:** 2026-12-31 (verified directly against live Supabase `mvfudmofuipntkdowvuv` — **10,284 published works across 10 active categories** — and production Vercel)
 > **Purpose:** Complete context handover so any fresh Antigravity IDE chat inside `C:\Users\musam\.gemini\antigravity\scratch\kroma` can resume immediately without re-reading prior history.
 > **Starter Prompt for New Chat:** `Continue KROMA from AGENTS.md and PROJECT_STATE.md`
 
@@ -57,16 +57,16 @@ Project `kroma` (`mvfudmofuipntkdowvuv`):
 
 | Table / Metric | Live Count |
 |---|---:|
-| `public.works` (total / published / unpublished) | **10,051 / 10,051 / 0** |
-| `public.media_assets` | **10,037** (`0` orphans, `0` works without primary cover; 14 shared Apple Books URLs deduped cleanly) |
-| `public.work_media_assets` | **10,051** |
+| `public.works` (total / published / unpublished) | **10,284 / 10,284 / 0** |
+| `public.media_assets` | **10,270** (`0` orphans, `0` works without primary cover; 14 shared Apple Books URLs deduped cleanly) |
+| `public.work_media_assets` | **10,284** |
 | `non-free-editorial` covers remaining | **3** (Batch 7: `castlevania-symphony-of-the-night`, `silent-hill-2`, `super-metroid`) |
-| `public.verified_connections` | **827** (`+654` net-new edges from v3; `0` self-loops) |
+| `public.verified_connections` | **886** (`+654` from initial v3 + `+59` from Batch 18 remainder v3 re-run; `0` self-loops) |
 | `public.ai_connections` | **16** (unchanged) |
-| `public.external_identifiers` | **18,236** (`+13,404`; 3 cross-category shared Wikidata QIDs deduped cleanly) |
+| `public.external_identifiers` | **18,703** (`+13,404` Batches 11–19 + `+467` Batch 18 remainder) |
 | `public.genres` | **1,074** |
-| `public.creators` | **5,678** |
-| `public.organizations` | **1,961** (`vintage` & `faber-and-faber` merged cleanly; `vintage-books` & `faber-faber` deleted) |
+| `public.creators` | **5,754** |
+| `public.organizations` | **1,993** (`vintage` & `faber-and-faber` merged cleanly; `vintage-books` & `faber-faber` deleted) |
 | `public.characters` | **1,635** |
 
 ### Active `public.media_categories` (All 10 Active & Populated!)
@@ -75,7 +75,7 @@ Project `kroma` (`mvfudmofuipntkdowvuv`):
 |---:|---|---|---:|---|
 | 1 | `anime` | `ANM` | **1,047** | `+998` live (Batch 15; MAL IDs namespaced `anime-<id>`) |
 | 16 | `audiobooks` | `AUD` | **1,000** | `+1,000` live (Batch 17; Apple Books covers + audio previews) |
-| 6 | `books` | `BOK` | **942** | `+750` live (Batch 18; `246` missing covers exported for Gemini) |
+| 6 | `books` | `BOK` | **1,175** | `+750` initial + `+233` remainder = **`983 / 996`** live (`13` still missing) |
 | 13 | `comics` | `CMX` | **600** | `+600` live (Batch 16 v3 curated) |
 | 3 | `movies` | `FLM` | **1,096** | `+1,000` live (Batch 11; `image.tmdb.org`) |
 | 5 | `video-games` | `GME` | **1,087** | `+972` live (Batch 13; `shared.fastly.steamstatic.com`) |
@@ -165,9 +165,9 @@ All 25 SQL chunks under `scripts/ingest/output/<batch>/` (gitignored) and `batch
 - **Report:** `staging/gemini-handoff/v3_fixes/connections-v3-report.md` (`2,113` B)
 - **Result:** Executed cleanly in `717ms`. Added **`+654` net-new verified edges** (`verified_connections`: `173` → **`827`**, `0` self-loops; `ai_connections` unchanged at `16`). Remaining edges referenced the `246` missing-cover books or excluded titles and safely inserted 0 rows.
 
-### Partial Remainder (`batch18-books` — 246 Missing Covers for Gemini)
-- `750/996` deduped books now have verified HTTP-200 covers (`736` Open Library numeric cover IDs via `/works/OL...W.json` + `/editions.json`, `14` Apple Books) and passed **13/13** SQL audit checks (`6,964` INSERTs, `2` chunks).
-- Remaining **`246`** books without covers are exported to `reports/batch18-books-missing-covers.json`. Reviewable enrichment workflow and local verifier live in [`docs/BATCH18_MISSING_COVERS_WORKFLOW.md`](docs/BATCH18_MISSING_COVERS_WORKFLOW.md) and `scripts/ingest/prepare-batch18-remainder.ts`.
+### Remainder (`batch18-books-remainder` — COMPLETED 2026-12-31: `+233 / 246` Live, `13` Still Missing)
+- Researched all `246` missing books via the connected Gemini browser session (`50+50+50+50+46`), audited edition/aspect-ratio strictness, ran `scripts/ingest/prepare-batch18-remainder.ts` untouched, passed `13/13` SQL audit (`2,307` INSERTs, `1` chunk), imported/published **`233`** verified Apple Books portrait covers (`is1-ssl.mzstatic.com`, `400–901 × 600–1000`), and re-ran `batch-cross-media-connections-v3-staged.sql` (**`+59`** net-new verified edges → **`886`** total).
+- Remaining **`13`** (`6` rejected: `5` unlinked Open Library IDs + `1` landscape `the-very-hungry-caterpillar`; `7` unresolved `null`s incl. unreleased `the-winds-of-winter`) are tracked in `reports/batch18-books-remainder-still-missing.json` and [`docs/BATCH18_MISSING_COVERS_WORKFLOW.md`](docs/BATCH18_MISSING_COVERS_WORKFLOW.md).
 
 ### Exclusions / Notes from Live Dedup
 - `batch11-movies`: `0` dupes, `30` cross-category slugs renamed to `*-film`.
@@ -197,7 +197,7 @@ All 25 SQL chunks under `scripts/ingest/output/<batch>/` (gitignored) and `batch
 
 1. **`work_media_assets` ON CONFLICT error (`42P10`):** PK is `(work_id, asset_id, asset_role)`. Fixed in both `e_media_links_01.sql`, `openlibrary-books-batch10-media-assets-staged.sql`, and `universal_batch_sql_builder.ts`.
 2. **`external_identifiers_provider_check`:** Live DB rejects providers outside `['anilist','tmdb','igdb','openlibrary','musicbrainz','wikidata','vndb','isbn','imdb','mal']`. `universal_batch_sql_builder.ts` now maps/drops unsupported providers cleanly, which is why `batch13`–`15` dropped `steam`/`ann` and `batch16`/`17`/`19` emit `24`/`0`/`0` `external_identifiers`. Optional: widen CHECK constraint to add `'apple_books'`, `'apple_podcast'`, `'steam'` if desired.
-3. **`batch18-books` artwork 404s (mostly resolved):** Added Open Library `/works/OL...W.json` + `/editions.json` numeric cover ID resolver; resolved **750/996** covers (`736` Open Library + `14` Apple Books, 13/13 audited). Remaining **246** exported to `reports/batch18-books-missing-covers.json` for Gemini enrichment.
+3. **`batch18-books` artwork 404s (RESOLVED 2026-12-31):** Initial pass resolved `750/996` covers (`736` Open Library + `14` Apple Books). Remainder pass via Gemini resolved **`+233 / 246`** (`is1-ssl.mzstatic.com` portrait JPEGs, `13/13` SQL audit, `+59` verified connections) → **`983 / 996`** live (**`1,175`** total published books). Only **`13`** (`6` rejected + `7` unresolved incl. unreleased `the-winds-of-winter`) remain in `reports/batch18-books-remainder-still-missing.json`.
 4. **Synopses quality audit, P0, P1 (incl. Steam retry), P2a+P2b Books (Open Library + Gemini) & P3 Music cleanup COMPLETED (2026-12-31):** See [`docs/SYNOPSIS_QUALITY_AUDIT_REPORT.md`](docs/SYNOPSIS_QUALITY_AUDIT_REPORT.md). **P0** fixed `161` repeated-clause defects. **P1** enriched **`3,955 / 4,042`** official API descriptions (`movies` `980/981`, `tv-series` `571/573`, `anime` `758/772`, `manga` `918/927`, `video-games` `728/789` after `+57` Steam retry with `rate_limited=0`). **P2a Books** (`scripts/ingest/enrich-synopsis-p2-books.ts`) enriched **`516 / 691`** via Open Library (`books` avg `163 → 404`, `<60` `687 → 173`). **P2b Books (Gemini)** (`scripts/ingest/apply-synopsis-p2-books-gemini.ts`) enriched all **`175 / 175`** remaining unresolved books via the signed-in Gemini session in 3 TSV batches (`60+60+55`, `0` skipped, `0` failed; `books` final: `<60` = **`0`**, `60–119` = **`63`**, `120+` = **`879` (`93.3%`)**, avg len **`454`** chars). **P3 Music** (`scripts/ingest/fix-synopsis-p3-music.ts`) stripped **`699 / 722`** redundant `Released in YYYY by ...` boilerplate suffixes (`23` preserved; `music` avg len `82 → 49`). Across all `10,051` live works: **`0` empty, `0` raw URLs, `0` HTML/entity noise, `0` spoiler markers, `0` repeated clauses**; rich (`120+` chars) **`2,329 → 6,770` (`67.4%`)**, `60–119` **`2,380`**, `<60` **`901`**.
 5. **Minor ESLint warning (RESOLVED in `280d745`):** `KromaWorkCard.tsx` now uses `next/image` (`0` errors, `0` warnings).
 6. **3 remaining `non-free-editorial` covers (Batch 7 games):** `castlevania-symphony-of-the-night`, `silent-hill-2`, `super-metroid`.
@@ -210,7 +210,7 @@ All 25 SQL chunks under `scripts/ingest/output/<batch>/` (gitignored) and `batch
 ## 7. Recommended Next Steps (Priority Order)
 
 1. **Rotate the Supabase database password** in Dashboard → Project Settings → Database and update local `.env.local` (security hygiene after sharing it in chat).
-2. **Batch 18 missing book covers (`246` works → `10,297` live):** Follow [`docs/BATCH18_MISSING_COVERS_WORKFLOW.md`](docs/BATCH18_MISSING_COVERS_WORKFLOW.md) — send `reports/batch18-books-missing-covers.json` to Gemini for Apple Books `is1-ssl.mzstatic.com` cover URLs, verify locally via `scripts/ingest/prepare-batch18-remainder.ts`, audit `13/13`, review SQL, import/publish, and re-run `batch-cross-media-connections-v3-staged.sql`.
+2. **Batch 18 missing book covers (`+233 / 246` live → `10,284` published, `886` verified connections) — COMPLETED 2026-12-31.** Only **`13`** remain (`6` rejected + `7` unresolved incl. unreleased `the-winds-of-winter`) in `reports/batch18-books-remainder-still-missing.json`. See [`docs/BATCH18_MISSING_COVERS_WORKFLOW.md`](docs/BATCH18_MISSING_COVERS_WORKFLOW.md).
 3. **Synopsis P0 (`161`), P1 (`3,955 / 4,042`), P2a Open Library Books (`516 / 691`), P2b Gemini Books (`175 / 175`), & P3 Music Suffix Cleanup (`699 / 722`) — COMPLETED 2026-12-31.** `books` now has **`0`** `<60`-char synopses (`879 / 942` rich `120+` chars, avg `454`). Optional remaining P3 items: Podcasts RSS summaries, `20` Comics stubs, and future Music description enrichment.
 4. **Remaining artwork & optional polish:** Replace the final `3` `non-free-editorial` Batch 7 game covers (`castlevania-symphony-of-the-night`, `silent-hill-2`, `super-metroid`), optionally widen `external_identifiers_provider_check` (`'apple_books'`, `'apple_podcast'`, `'steam'`), and optionally integrate `CategoryDiscoveryBar` / `CrossMediaGraph` to spotlight the `827` verified cross-media edges.
 5. **Optional Gemini browser reconnection:** Re-enable Chrome remote debugging (`chrome://inspect/#remote-debugging`) and approve Chrome's prompt when delegating research directly to Gemini.

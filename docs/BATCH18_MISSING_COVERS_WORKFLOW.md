@@ -109,3 +109,28 @@ npx.cmd tsx scripts/ingest/universal_sql_auditor.ts `
 ## Rollback Guarantee
 
 If any check in Step 4 fails **before publishing**, simply delete `WHERE is_published = FALSE AND category_id = (SELECT id FROM public.media_categories WHERE slug = 'books')` (plus orphan `media_assets` cleanup) — zero impact on the `10,051` already-published works.
+
+---
+
+## Execution Results (2026-12-31 — COMPLETED)
+
+Researched all **`246`** missing Batch 18 books via the connected Gemini browser session in 5 batches (`50 + 50 + 50 + 50 + 46`), ran strict edition-authenticity + aspect-ratio auditing, ran `scripts/ingest/prepare-batch18-remainder.ts` **untouched**, verified **`0`** cross-catalogue duplicates, staged `scripts/ingest/output/batch18-books-remainder/batch18-books-remainder-chunk-01.sql` (`13/13 PASSED`), imported idempotently, re-ran `batch-cross-media-connections-v3-staged.sql`, audited pre-publish, and published atomically (`rowCount = 233`).
+
+| Outcome | Count | Notes |
+|---|---:|---|
+| Total researched | **246** | Exact match to `reports/batch18-books-missing-covers.json` |
+| **Accepted** (strict audit + local verifier) | **233** | 100% `is1-ssl.mzstatic.com` portrait JPEGs (`400–901 × 600–1000` px, `0` SHA-256 dupes vs `750` existing) |
+| **Rejected** | **6** | `5` Open Library `cover_id_not_linked_to_work` (`the-three-little-pigs`, `kalevipoeg`, `where-the-wild-things-are`, `philosophical-investigations`, `chronicle-of-henry-of-livonia`); `1` landscape `1000×702` (`the-very-hungry-caterpillar`) |
+| **Unresolved** (`null` / no verified cover) | **7** | `the-black-book-of-communism`, `the-bridge-on-the-drina`, `the-winds-of-winter` (unreleased), `paris-in-the-twentieth-century`, `roman-martyrology`, `the-turner-diaries`, `dictionary-of-the-khazars` |
+| **Imported & Published** | **233** | `2,307` INSERTs (`467` external_identifiers: `233` wikidata, `233` openlibrary, `1` isbn; `116` work_organizations) |
+
+### Post-Import Verified Live Totals (`mvfudmofuipntkdowvuv`)
+- `public.works`: `10,051` → **`10,284`** published (`0` unpublished)
+- `books`: `942` → **`1,175`** (`+233`; Batch 18 total: **`983 / 996`**, `13` still missing in `reports/batch18-books-remainder-still-missing.json`)
+- `public.media_assets`: `10,037` → **`10,270`** (`+233`, `0` orphans, `0` duplicate SHA-256s, **`0` pre-existing covers modified**)
+- `public.work_media_assets`: `10,051` → **`10,284`** (`0` missing primary covers)
+- `public.external_identifiers`: `18,236` → **`18,703`** (`+467`)
+- `public.creators`: `5,678` → **`5,754`** (`+76`) · `public.organizations`: `1,961` → **`1,993`** (`+32`)
+- `public.verified_connections`: `827` → **`886`** (**`+59`** net-new verified edges, `0` self-loops) · `public.ai_connections`: **`16`** (unchanged)
+- **Visual spot-checks:** Confirmed matching titles/authors on `animal-farm` (Mariner Classics / Orwell Estate), `the-gulag-archipelago`, `rashomon-book`, `anne-of-avonlea`, and `la-princesse-de-cleves`.
+- **Direct HTTP checks:** `10 / 10` sampled live cover URLs returned `200 image/jpeg`.

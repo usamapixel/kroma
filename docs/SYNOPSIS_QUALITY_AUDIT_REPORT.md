@@ -79,8 +79,35 @@ Executed via [scripts/ingest/enrich-synopsis-p2-books.ts](file:///c:/Users/musam
 
 ### P2b — Books Gemini Research Enrichment (**COMPLETED 2026-12-31**: `175 / 175` Updated, `0` Skipped, `0` Failed)
 Delegated to the signed-in Gemini browser session in 3 compact TSV batches (`60 + 60 + 55 = 175`), merged to `reports/synopsis-backups/p2-books-gemini-enriched.json`, strictly validated (plain text, `261–347` chars, spoiler-free, zero HTML/Markdown/URLs/duplicates/stubs), and applied atomically via [scripts/ingest/apply-synopsis-p2-books-gemini.ts](file:///c:/Users/musam/.gemini/antigravity/scratch/kroma/scripts/ingest/apply-synopsis-p2-books-gemini.ts) (`reports/synopsis-backups/p2-books-gemini-before.json`, `p2-books-gemini-after-verification.json`, guarded SQL mirror `scripts/ingest/output/synopsis-p2-books-gemini-guarded.sql`).
-- **`books` final metrics (`942` published works):** `empty_synopsis`: **`0`** · `<60` chars: **`686` → `173` → `0`** · `60–119` chars: **`63`** · `120+` chars: **`200` → `704` → `879` (`93.3%`)** · Avg len: **`163` → `404` → `454` chars**.
+- **`books` metrics post-P2b (`942` published works):** `empty_synopsis`: **`0`** · `<60` chars: **`686` → `173` → `0`** · `60–119` chars: **`63`** · `120+` chars: **`200` → `704` → `879` (`93.3%`)** · Avg len: **`163` → `404` → `454` chars**.
 - **Independent verification:** `updated_last_3m` showed ONLY `books` (`175` rows); `mismatches = 0`.
+
+---
+
+### P2c + P3b — Batch 18 Remainder Books & All Non-Music Stubs (**COMPLETED 2026-12-31**: `+6` Open Library, `+308 / 313` Gemini, `5` Honest Nulls)
+1. **P2c (Open Library official pass on `216` newly imported Batch 18 remainder books):** Executed `scripts/ingest/enrich-synopsis-p2-books.ts --apply` (before-snapshot: `reports/synopsis-backups/p2c-books-remainder-before.json`) → updated **`6 / 216`** (`matilda`, `natural-history`, `oliver-twist`, `the-murder-at-the-vicarage`, `the-white-guard`, +1); **`210`** exported with no Open Library description.
+2. **P3b (Connected Gemini multi-category completion across `313` remaining non-music stubs):** Delegated in 6 compact TSV chunks (`53+53+53+53+53+48`), merged to `reports/synopsis-backups/p3b-nonmusic-gemini-enriched.json`, validated (`273–446` chars, zero HTML/Markdown/URLs/spoilers/duplicates/stubs), and applied atomically via [scripts/ingest/apply-synopsis-gemini-batch.ts](file:///c:/Users/musam/.gemini/antigravity/scratch/kroma/scripts/ingest/apply-synopsis-gemini-batch.ts) (`reports/synopsis-backups/p3b-nonmusic-before.json`, `p3b-nonmusic-after-verification.json`, `p3b-nonmusic-still-unresolved.json`, guarded SQL mirror `scripts/ingest/output/synopsis-p3b-nonmusic-guarded.sql`).
+   - **Updated (`308 / 313`, `mismatches = 0`):** `books` **`210`**, `video-games` **`61`**, `comics` **`20`**, `anime` **`10`**, `manga` **`4`**, `tv-series` **`2`**, `movies` **`1`**.
+   - **Honest `null`s skipped (`5`, niche manga):** `home-at-the-horizon`, `minna-agechau`, `nijitte-monogatari`, `platanus-no-mi`, `tsuwamonogatari`.
+   - **Write-scope check (`updated_last_3m`):** `0` `music`, `audiobooks`, or `podcasts` rows touched.
+
+### Current Verified Live Synopsis Table (All `10,284` Published Works, 2026-12-31)
+
+| Category | Total | `<60` chars | `60–119` chars | `120+` chars | Avg Len | `dup_by` |
+|---|---:|---:|---:|---:|---:|---:|
+| `anime` | 1,047 | **0** | 243 | **804** | 407 | 0 |
+| `audiobooks` | 1,000 | **0** | 0 | **1,000** | 279 | 0 |
+| `books` | 1,175 | **0** | 77 | **1,098** | 433 | 0 |
+| `comics` | 600 | **0** | 10 | **590** | 302 | 0 |
+| `movies` | 1,096 | **0** | 70 | **1,026** | 270 | 0 |
+| `podcasts` | 1,000 | **0** | 980 | **20** | 82 | 0 |
+| `tv-series` | 1,225 | **0** | 482 | **743** | 202 | 0 |
+| `video-games` | 1,087 | **0** | 260 | **827** | 205 | 0 |
+| `manga` | 1,040 | **5** | 78 | **957** | 449 | 0 |
+| `music` | 1,014 | 798 | 194 | 22 | 49 | 0 |
+| **Total** | **10,284** | **803** | **2,394** | **7,087 (`68.9%`)** | — | **0** |
+
+*Hygiene: `unpublished=0` · `empty_synopsis=0` · `spoiler_markers=0` · `raw_urls=0` · `html_or_entity_noise=0` (excluding benign `<Twilight>` on `spy-x-family-manga`) · `exact_by_dup=0` · `repeated_role_remaining=0`.*
 
 ---
 

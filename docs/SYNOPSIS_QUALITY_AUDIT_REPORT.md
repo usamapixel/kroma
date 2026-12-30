@@ -1,0 +1,88 @@
+# KROMA — Live Synopsis Quality Audit & Prioritized Correction Report
+
+> **Audited:** 2026-12-31 (read-only SQL audit against live Supabase `mvfudmofuipntkdowvuv`)
+> **Scope:** All **`10,051`** published works across all **10 active categories** (`0` unpublished, **`0` empty synopses**).
+> **No live data was modified during this audit.**
+
+---
+
+## 1. Live Category Metrics
+
+| Category | Total | Empty | `<60` chars | `60–119` chars | `120+` chars | Avg Len | Exact Repeated Clause | Template Stub (`<90`) | Primary Defect Pattern |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `tv-series` | 1,225 | 0 | **573** | 438 | 214 | 87 | 1 (`created by`) | 6 | `"2016 American television series."` |
+| `movies` | 1,096 | 0 | **971** | 32 | 93 | 55 | 7 (`directed by`) | **921** | `"2008 film directed by Roland Emmerich."` |
+| `video-games` | 1,087 | 0 | **773** | 202 | 112 | 66 | 12 (`developed by`) | **580** | `"2015 video game developed by Robot Gentleman."` |
+| `anime` | 1,047 | 0 | **584** | 414 | 49 | 79 | 4 (`produced by`) | **322** | `"2007 anime film directed by Makoto Shinkai."` |
+| `manga` | 1,040 | 0 | **889** | 102 | 49 | 61 | **138** (`by X by X`) | 5 | `"Japanese manga series by Yuzo Takada by Yuzo Takada."` |
+| `music` | 1,014 | 0 | 107 | 885 | 22 | 82 | 0 | 26 | `722` append redundant `"Released in YYYY by ..."` suffix |
+| `audiobooks` | 1,000 | 0 | 0 | 0 | **1,000** | **279** | 0 | 0 | Clean — **100% rich** |
+| `podcasts` | 1,000 | 0 | 0 | 980 | 20 | 82 | 0 | 0 | Clean short Apple Podcasts summaries (`995` have RSS) |
+| `books` | 942 | 0 | **686** | 56 | 200 | 163 | 0* | 264 | `"1968 novel by Arthur C. Clarke."` |
+| `comics` | 600 | 0 | 19 | 11 | **570** | **291** | 7 (`by X by X`) | 0 | **95% rich**; only `7` dup clauses + `13` short stubs |
+| **Total** | **10,051** | **0** | **4,602** | **3,120** | **2,329** | — | **169** *(+1 near-dup)* | **2,124** | — |
+
+*\*1 transliteration near-duplicate in `books`: `one-day-in-the-life-of-ivan-denisovich` (`"1962 novel by Alexander Solzhenitsyn by Aleksandr Solzhenitsyn."`).*
+
+### False-Positive / Benign Signal Notes
+- **`spy-x-family-manga` (`<Twilight>`):** Triggered the `<[^>]+>` HTML regex solely because `"codenamed <Twilight>"` is an in-story character alias. **NOT an HTML defect — leave untouched.**
+- **Broad `double_by` regex (`\mby\M...\mby\M`):** Matches `571` rows (`anime` 287, `manga` 177, `books` 37, `video-games` 22, `comics` 15, `audiobooks` 13, `movies` 10, `tv-series` 7, `music` 2, `podcasts` 1). Most anime/audiobook/book hits are valid prose (e.g., `"film by X produced by Y"`, `"narrated by X, written by Y"`). Only the **169 exact repeated clauses + 1 transliteration duplicate** are guaranteed defects.
+
+---
+
+## 2. Prioritized Correction Plan (P0 → P3)
+
+### P0 — Guaranteed Defects (`170` Works — Immediate Deterministic Cleanup, Zero API Cost)
+Visible typos that look broken on live `/media/<slug>` pages:
+- **`manga` (`138` rows):** exact repeated `"by <Author> by <Author>"` (e.g., `doraemon`, `33-eyes`, `a-bride-s-story`, `a-distant-neighborhood`).
+- **`video-games` (`12` rows):** repeated `"developed by ... developed by ..."`.
+- **`movies` (`7` rows):** repeated `"directed by ... directed by ..."` (e.g., `avengers-endgame-film`, `captain-america-civil-war`, `a-minecraft-movie`, `chinatown`).
+- **`comics` (`7` rows):** exact repeated `"by <Author> by <Author>"` (e.g., `bea-wolf`, `garfield`, `sin-city`, `strangers-in-paradise`).
+- **`anime` (`4` rows):** repeated `"produced by ... produced by ..."`.
+- **`tv-series` (`1` row):** repeated `"created by ... created by ..."`.
+- **`books` (`1` row):** `one-day-in-the-life-of-ivan-denisovich` (`"by Alexander Solzhenitsyn by Aleksandr Solzhenitsyn."`).
+
+**Action:** Fix deterministically with a small Node script that exports a before-snapshot JSON and emits guarded `UPDATE` SQL (`WHERE slug = ... AND synopsis = <expected_old>`). For the `7` movies with two conflicting director names (e.g., `a-minecraft-movie`), inspect/replace directly via P1 TMDB `overview`.
+
+---
+
+### P1 — API-Backed Short Stubs (`3,790` `<60`-char Works — Zero LLM Tokens!)
+All 5 categories already carry official external IDs in live Supabase:
+
+| Order | Category | Rows `<60` chars | Official Source / Key Available | Notes |
+|---:|---|---:|---|---|
+| 1 | **`movies`** | **971** (`921` template) | TMDB `/movie/{id}` `overview` (`external_identifiers.provider = 'tmdb'`, `movie-<id>`) | Uses existing local `TMDB_READ_ACCESS_TOKEN`; biggest UX impact |
+| 2 | **`manga`** | **889** *(subsumes `138` P0 rows!)* | AniList GraphQL (50/req) `description` (`mal` `manga-<id>`) | Reuse existing AniList HTML/Markdown sanitizer |
+| 3 | **`video-games`** | **773** (`580` template) | Steam Store `appdetails` `short_description` (`attributes.extra_identifiers.steam_app_id`) | Filter HTML tags/entities cleanly; keep game tagline concise |
+| 4 | **`anime`** | **584** (`322` template) | AniList GraphQL (50/req) `description` (`mal` `anime-<id>`) | Reuse existing AniList GraphQL batching & sanitizer |
+| 5 | **`tv-series`** | **573** | TMDB `/tv/{id}` `overview` (`external_identifiers.provider = 'tmdb'`, `tv-<id>`) | Uses existing local `TMDB_READ_ACCESS_TOKEN` |
+
+---
+
+### P2 — Books Short Stubs (`686` Works)
+- First pass (zero LLM tokens): fetch `description` from Open Library `/works/{olid}.json` using `external_identifiers` (`provider = 'openlibrary'`).
+- Second pass (Gemini delegation): send only the remaining books lacking clean English Open Library descriptions to Gemini for 2–3 sentence editorial synopses, grounded in verified author/year/plot.
+
+---
+
+### P3 — Polish & Optional Improvements
+- **`music` (`722` redundant suffixes / `107` `<60`):** Strip duplicate `"Released in YYYY by <Artist> ..."` boilerplate tail deterministically (after before-snapshot review). Leave the `26` Various Artists compilations accurately labeled.
+- **`podcasts` (`980` rows `60–119` chars):** Already readable Apple Podcasts summaries; optionally enrich from each work's `attributes.rss_feed_url` `<description>` where clean and non-promotional.
+- **`comics` (`13` short stubs):** Optional small Gemini batch (e.g., `batman-knightfall`, `corto-maltese`, `gotham-central`).
+- **`audiobooks` (`1,000` rows, avg `279` chars):** No action needed.
+
+---
+
+## 3. Mandatory Safeguards for Every Future Synopsis Update
+
+1. **Before-snapshot first:** Export `{ slug, old_synopsis }` to `reports/synopsis-backups/<batch>-before.json` before applying any update (enables instant rollback).
+2. **Never overwrite curated rich synopses:** Only target rows matching the exact `old_synopsis` (and skip any existing synopsis `>= 120` chars unless fixing a verified P0 duplication defect).
+3. **Guarded transactions:** Wrap updates in `BEGIN; ... COMMIT;` using:
+   ```sql
+   UPDATE public.works
+   SET synopsis = '<cleaned_text>', updated_at = NOW()
+   WHERE slug = '<slug>' AND synopsis = '<expected_old_synopsis>';
+   ```
+   and assert exact affected `ROW_COUNT` before `COMMIT`.
+4. **Sanitization checks:** Strip HTML tags/entities, AniList spoilers/Markdown, trailing truncation artifacts, and verify no newly introduced `"by X by X"` duplications before committing.
+5. **Post-update spot checks:** Verify 5 updated `/media/<slug>` pages per category on `https://kroma-phi-six.vercel.app`.

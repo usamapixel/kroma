@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "covers.openlibrary.org" },
       { protocol: "https", hostname: "coverartarchive.org" },
       { protocol: "https", hostname: "**.archive.org" },
+      { protocol: "https", hostname: "is1-ssl.mzstatic.com" },
       { protocol: "https", hostname: "shared.fastly.steamstatic.com" },
       { protocol: "https", hostname: "cdn.cloudflare.steamstatic.com" },
       { protocol: "https", hostname: "image.api.playstation.com" },

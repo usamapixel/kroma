@@ -11,6 +11,7 @@ export const ALLOWED_ARTWORK_HOSTS: readonly string[] = [
   "s4.anilist.co",
   "covers.openlibrary.org",
   "coverartarchive.org",
+  "is1-ssl.mzstatic.com",
   "shared.fastly.steamstatic.com",
   "cdn.cloudflare.steamstatic.com",
   "image.api.playstation.com",

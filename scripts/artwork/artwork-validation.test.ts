@@ -15,6 +15,7 @@ test("accepts authentic official media CDN URLs", () => {
     "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587-n1fmjUv4J6kM.jpg",
     "https://covers.openlibrary.org/b/id/10521270-L.jpg?default=false",
     "https://coverartarchive.org/release-group/f878ce13-430c-4060-a711-372c08530d43/front-500",
+    "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/48/53/43/485343e3-dd6a-0034-faec-f4b6403f8108/13UMGIM63890.rgb.jpg/1000x1000bb.jpg",
     "https://ia801500.us.archive.org/12/items/mbid-1234/mbid-1234-5678_thumb500.jpg",
     "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1245620/library_600x900_2x.jpg",
     "https://cdn.cloudflare.steamstatic.com/steam/apps/1245620/library_600x900.jpg",

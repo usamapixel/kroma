@@ -2,13 +2,18 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import {
+  resolveArtworkFraming,
+  type ArtworkAspectPreset,
+} from "@/lib/artwork-framing";
+import { isAllowedAuthenticArtworkUrl } from "@/lib/artwork-validation";
 import { getCategoryPresentation } from "@/lib/category-registry";
 import type { MediaAssetRecord, MediaItem } from "@/types/media";
 
 interface MediaArtworkProps {
   item: MediaItem;
   artwork?: MediaAssetRecord | null;
-  aspect?: "poster" | "square" | "landscape" | "hero" | "auto";
+  aspect?: ArtworkAspectPreset;
   showMeta?: boolean;
   preload?: boolean;
   eager?: boolean;
@@ -16,44 +21,16 @@ interface MediaArtworkProps {
   className?: string;
 }
 
-function getAspectClass(
-  frameTreatment: ReturnType<typeof getCategoryPresentation>["frameTreatment"],
-  aspect: NonNullable<MediaArtworkProps["aspect"]>
-): string {
-  if (aspect !== "auto") {
-    switch (aspect) {
-      case "square":
-        return "aspect-square";
-      case "landscape":
-        return "aspect-[16/10]";
-      case "hero":
-        return "aspect-[4/5] sm:aspect-[5/6]";
-      case "poster":
-      default:
-        return "aspect-[4/5]";
-    }
+function formatEditorialRightsLabel(licenseCode: string): string {
+  const normalized = licenseCode.trim().toUpperCase();
+  if (
+    normalized === "OFFICIAL COVER" ||
+    normalized === "OFFICIAL PROMO" ||
+    normalized === ""
+  ) {
+    return "© Rightsholder · Editorial ID";
   }
-
-  // Distinctive physical aspect ratios by format treatment
-  switch (frameTreatment) {
-    case "vinyl":
-      return "aspect-square";
-    case "book":
-      return "aspect-[2/3]";
-    case "cinema":
-      return "aspect-[4/3]";
-    case "broadcast":
-      return "aspect-[16/10]";
-    case "manga":
-      return "aspect-[3/4]";
-    case "cel":
-      return "aspect-[4/5]";
-    case "game":
-      return "aspect-[5/4]";
-    case "editorial":
-    default:
-      return "aspect-[4/5]";
-  }
+  return licenseCode;
 }
 
 export function MediaArtwork({
@@ -71,8 +48,16 @@ export function MediaArtwork({
   const [failed, setFailed] = useState(false);
 
   const treatment = category.frameTreatment;
-  const aspectClass = getAspectClass(treatment, aspect);
-  const hasPhoto = Boolean(artwork?.src) && !failed;
+  const { aspectClass, fitClass, orientation } = resolveArtworkFraming({
+    frameTreatment: treatment,
+    aspect,
+    widthPx: artwork?.widthPx,
+    heightPx: artwork?.heightPx,
+  });
+  const hasPhoto =
+    Boolean(artwork?.src) &&
+    isAllowedAuthenticArtworkUrl(artwork!.src) &&
+    !failed;
 
   const isManga = treatment === "manga";
   const isBook = treatment === "book";
@@ -91,7 +76,10 @@ export function MediaArtwork({
   return (
     <div className={`relative ${className}`}>
       {/* Vinyl disc peeking out from music sleeves on hover */}
-      {isMusic && showMeta === false ? (
+      {isMusic &&
+      showMeta === false &&
+      orientation === "square" &&
+      aspectClass === "aspect-square" ? (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-[6%] right-0 h-[88%] w-[88%] rounded-full bg-[#161513] opacity-0 transition-all duration-500 ease-out group-hover:translate-x-[14%] group-hover:opacity-100"
@@ -116,7 +104,7 @@ export function MediaArtwork({
             loading={!preload && eager ? "eager" : undefined}
             sizes={sizes}
             onError={() => setFailed(true)}
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+            className={`${fitClass} transition-transform duration-700 ease-out group-hover:scale-[1.02]`}
             style={{
               objectPosition: artwork?.objectPosition ?? "center",
             }}
@@ -223,7 +211,7 @@ export function MediaArtwork({
         <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-[#161513]/15 pt-2 font-mono text-[10px] tracking-[0.06em] text-[#656057]">
           <span className="truncate">{artwork.alt}</span>
           <span className="shrink-0 uppercase text-[#3F3C36]">
-            {artwork.license}
+            {formatEditorialRightsLabel(artwork.license)}
           </span>
         </div>
       ) : null}

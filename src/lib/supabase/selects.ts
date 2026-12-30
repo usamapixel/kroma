@@ -11,7 +11,7 @@ export const MEDIA_CATEGORY_SELECT =
   "id, slug, label, plural_label, short_code, format_family, frame_treatment, description, display_order, is_active";
 
 export const MEDIA_ASSET_PUBLIC_SELECT =
-  "id, storage_provider, public_url, alt_text, credit_line, source_name, source_url, license_code, license_url, attribution_required, object_position";
+  "id, storage_provider, public_url, width_px, height_px, alt_text, credit_line, source_name, source_url, license_code, license_url, attribution_required, object_position";
 
 export const WORK_CARD_SELECT = [
   "id",

@@ -26,7 +26,7 @@ export function Footer({ categories }: FooterProps) {
               video games, literature, and recorded sound.
             </p>
             <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-[#F3EDE2]/60">
-              All imagery sourced from CC0 / Public Domain museum & space archives
+              Posters, covers &amp; key visuals remain © their respective rightsholders; used for editorial catalog identification via TMDB, AniList, Open Library, Cover Art Archive, Steam &amp; PlayStation Store.
             </p>
           </div>
 

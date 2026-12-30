@@ -68,6 +68,8 @@ export interface DbMediaAssetPublicRow {
   id: string;
   storage_provider: DbStorageProvider;
   public_url: string;
+  width_px: number | null;
+  height_px: number | null;
   alt_text: string;
   credit_line: string;
   source_name: string;

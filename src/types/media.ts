@@ -79,6 +79,10 @@ export interface MediaAssetRecord {
   credit: string;
   license: string;
   objectPosition?: string;
+  widthPx?: number;
+  heightPx?: number;
+  sourceName?: string;
+  sourceUrl?: string;
   storageProvider?: "local_public" | "supabase_storage" | "external_cdn";
   assetRole?: "cover" | "banner" | "plate" | "thumbnail" | "gallery";
 }

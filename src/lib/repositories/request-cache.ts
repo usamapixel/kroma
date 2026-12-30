@@ -1,27 +1,35 @@
 import "server-only";
 
-import { cache } from "react";
+import { cacheLife } from "next/cache";
 import { getMediaRepository } from "./index";
 
 /**
- * Per-request deduplicated repository reads via React.cache().
+ * Cached public, user-agnostic catalog reads using Next.js Cache Components.
  *
- * - Strictly scoped to a single server render pass (zero persistent cross-request caching).
- * - Never caches user-specific saved/bookmark state.
+ * - Enables static shell validation and prerendering under `cacheComponents: true`.
+ * - Never caches user-specific saved/bookmark state or request headers/cookies.
  * - Safe for both `local` and `supabase` data sources.
  */
-export const getCachedCategories = cache(async () => {
+export async function getCachedCategories() {
+  "use cache";
+  cacheLife("hours");
   return getMediaRepository().getCategories();
-});
+}
 
-export const getCachedPublishedSlugs = cache(async () => {
+export async function getCachedPublishedSlugs() {
+  "use cache";
+  cacheLife("hours");
   return getMediaRepository().getPublishedSlugs();
-});
+}
 
-export const getCachedWorkBySlug = cache(async (slug: string) => {
+export async function getCachedWorkBySlug(slug: string) {
+  "use cache";
+  cacheLife("hours");
   return getMediaRepository().getWorkBySlug(slug);
-});
+}
 
-export const getCachedWorkDetailBySlug = cache(async (slug: string) => {
+export async function getCachedWorkDetailBySlug(slug: string) {
+  "use cache";
+  cacheLife("hours");
   return getMediaRepository().getWorkDetailBySlug(slug);
-});
+}

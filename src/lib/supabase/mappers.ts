@@ -1,3 +1,4 @@
+import { isAllowedAuthenticArtworkUrl } from "@/lib/artwork-validation";
 import { getCategoryPresentation } from "@/lib/category-registry";
 import type {
   AiConnectionRecord,
@@ -96,6 +97,7 @@ export function mapMediaAssetJoinRow(
 ): MediaAssetRecord | null {
   const asset = link.media_assets;
   if (!asset) return null;
+  if (!isAllowedAuthenticArtworkUrl(asset.public_url)) return null;
 
   return {
     slug,
@@ -104,6 +106,16 @@ export function mapMediaAssetJoinRow(
     credit: asset.credit_line,
     license: asset.license_code,
     objectPosition: asset.object_position || "center",
+    widthPx:
+      typeof asset.width_px === "number" && asset.width_px > 0
+        ? asset.width_px
+        : undefined,
+    heightPx:
+      typeof asset.height_px === "number" && asset.height_px > 0
+        ? asset.height_px
+        : undefined,
+    sourceName: asset.source_name || undefined,
+    sourceUrl: asset.source_url ?? undefined,
     storageProvider: asset.storage_provider,
     assetRole: link.asset_role,
   };

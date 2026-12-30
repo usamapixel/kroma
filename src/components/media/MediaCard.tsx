@@ -31,8 +31,8 @@ export function MediaCard({
         href={`/media/${item.slug}`}
         className="group flex items-center gap-4 border-b border-[#121110]/15 py-3.5 transition hover:bg-[#E7DFD0]/70"
       >
-        <div className="w-14 shrink-0">
-          <MediaArtwork item={item} aspect="square" sizes="56px" />
+        <div className="w-12 shrink-0">
+          <MediaArtwork item={item} aspect="auto" sizes="48px" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="mb-0.5 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em]">
@@ -55,12 +55,12 @@ export function MediaCard({
   /* Pure museum-mat plate for Contact Sheet & Exhibition walls */
   if (variant === "plate") {
     return (
-      <article className="group flex h-full flex-col border border-[#121110]/20 bg-[#FAF7F0] p-3 transition hover:border-[#121110]">
+      <article className="group flex h-full flex-col justify-between border border-[#121110]/20 bg-[#FAF7F0] p-3 transition hover:border-[#121110]">
         <div className="relative">
           <Link href={`/media/${item.slug}`} className="block">
             <MediaArtwork
               item={item}
-              aspect="poster"
+              aspect="auto"
               preload={preload}
               eager={eager}
               sizes={sizes ?? "(max-width: 1024px) 50vw, 25vw"}

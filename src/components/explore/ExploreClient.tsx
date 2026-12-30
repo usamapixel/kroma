@@ -461,24 +461,22 @@ export function ExploreClient({
         <>
           <h2 className="sr-only">Archive Holdings</h2>
           {viewMode === "editorial" ? (
-          /* Asymmetric magazine rhythm: 7/5 then 4/4/4 repeating */
-          <div className="grid grid-cols-1 items-start gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-12">
+          /* Portrait-balanced magazine rhythm: lead trio (4/4/4) then gallery quartet (3/3/3/3) */
+          <div className="grid grid-cols-1 items-start gap-x-7 gap-y-12 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-12">
             {results.map((item, idx) => {
-              const slot = idx % 5;
+              const slot = idx % 7;
               const spanClass =
-                slot === 0
-                  ? "lg:col-span-7"
-                  : slot === 1
-                    ? "lg:col-span-5 lg:mt-14"
-                    : slot === 3
-                      ? "lg:col-span-4 lg:mt-8"
-                      : "lg:col-span-4";
+                slot === 1
+                  ? "lg:col-span-4 lg:mt-8"
+                  : slot < 3
+                    ? "lg:col-span-4"
+                    : slot === 4 || slot === 6
+                      ? "lg:col-span-3 lg:mt-6"
+                      : "lg:col-span-3";
               const cardSizes =
-                slot === 0
-                  ? "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 58vw"
-                  : slot === 1
-                    ? "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 42vw"
-                    : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw";
+                slot < 3
+                  ? "(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 33vw"
+                  : "(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 25vw";
               return (
                 <div key={item.slug} className={spanClass}>
                   <MediaCard
@@ -493,7 +491,7 @@ export function ExploreClient({
           </div>
         ) : viewMode === "contact" ? (
           /* Contact sheet museum mats */
-          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+          <div className="grid grid-cols-2 items-start gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             {results.map((item, idx) => (
               <MediaCard
                 key={item.slug}
@@ -532,11 +530,11 @@ export function ExploreClient({
                         {item.artwork.editionCode}
                       </td>
                       <td className="py-3.5 pr-4">
-                        <Link href={`/media/${item.slug}`} className="block w-14">
+                        <Link href={`/media/${item.slug}`} className="block w-12">
                           <MediaArtwork
                             item={item}
-                            aspect="landscape"
-                            sizes="56px"
+                            aspect="auto"
+                            sizes="48px"
                             eager={idx < 2}
                           />
                         </Link>

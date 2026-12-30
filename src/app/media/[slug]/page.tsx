@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getCategoryPresentation } from "@/lib/category-registry";
+import { isSafeHttpUrl } from "@/lib/connection-labels";
 import {
   getCachedCategories,
   getCachedWorkDetailBySlug,
@@ -55,7 +56,7 @@ function MediaDetailFallback() {
       <div className="mt-8 h-20 w-4/5 animate-pulse bg-[#E7DFD0]" />
       <div className="mt-10 grid items-start gap-12 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <div className="aspect-[4/5] animate-pulse border border-[#121110]/20 bg-[#E7DFD0]" />
+          <div className="aspect-[2/3] animate-pulse border border-[#121110]/20 bg-[#E7DFD0]" />
         </div>
         <div className="space-y-4 lg:col-span-7">
           <div className="h-8 w-3/4 animate-pulse bg-[#E7DFD0]" />
@@ -202,15 +203,30 @@ async function MediaDetailContent({ params }: PageProps) {
                   <MediaArtwork
                     item={item}
                     artwork={artwork}
-                    aspect={category.frameTreatment === "vinyl" ? "square" : "poster"}
+                    aspect="auto"
                     showMeta={true}
                     preload={true}
                     sizes="(max-width: 1024px) 100vw, 42vw"
                   />
                   {artwork ? (
-                    <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[#6F6A60]">
-                      Archival source: {artwork.credit}
-                    </p>
+                    <div className="mt-2 space-y-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#6F6A60]">
+                      <p>
+                        Archival source:{" "}
+                        {isSafeHttpUrl(artwork.sourceUrl) ? (
+                          <a
+                            href={artwork.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="border-b border-[#121110]/30 text-[#121110] transition hover:border-[#153EE8] hover:text-[#153EE8]"
+                          >
+                            {artwork.credit}
+                          </a>
+                        ) : (
+                          artwork.credit
+                        )}
+                      </p>
+                      <p>© respective rightsholders · editorial identification</p>
+                    </div>
                   ) : null}
 
                   <div className="mt-6 flex flex-wrap items-center gap-3">

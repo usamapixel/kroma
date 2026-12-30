@@ -12,13 +12,13 @@ export const metadata: Metadata = {
 
 function ExploreFallback() {
   return (
-    <div className="mx-auto max-w-[1380px] px-4 py-16 sm:px-6 lg:px-10">
+    <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10">
       <div className="h-3 w-40 animate-pulse bg-[#EAE3D5]" />
       <div className="mt-4 h-14 w-1/2 animate-pulse bg-[#EAE3D5]" />
       <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, idx) => (
           <div key={idx} className="space-y-3">
-            <div className="aspect-[4/5] animate-pulse border border-[#161513]/15 bg-[#EAE3D5]" />
+            <div className="aspect-[2/3] animate-pulse border border-[#161513]/15 bg-[#EAE3D5]" />
             <div className="h-4 w-2/3 animate-pulse bg-[#EAE3D5]" />
           </div>
         ))}

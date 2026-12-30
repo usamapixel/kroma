@@ -11,6 +11,7 @@ import {
   loadReadOnlyCatalogSnapshot,
 } from "./dedup";
 import { fetchAniListCategoryBatch } from "./providers/anilist";
+import { fetchOpenLibraryCategoryBatch } from "./providers/openlibrary";
 import { fetchTmdbCategoryBatch } from "./providers/tmdb";
 import { formatConsoleSummary, writeDryRunArtifacts } from "./report";
 import type {
@@ -19,6 +20,7 @@ import type {
   IngestCliOptions,
   LocalCheckpoint,
   NormalizedWorkCandidate,
+  OpenLibraryCategorySlug,
   TmdbCategorySlug,
   ValidationFailureReport,
 } from "./types";
@@ -47,9 +49,13 @@ export async function runIngestionPipeline(
     );
   }
 
-  if (options.provider !== "anilist" && options.provider !== "tmdb") {
+  if (
+    options.provider !== "anilist" &&
+    options.provider !== "tmdb" &&
+    options.provider !== "openlibrary"
+  ) {
     throw new Error(
-      `Unsupported provider '${options.provider}'. Supported providers: 'anilist', 'tmdb'.`
+      `Unsupported provider '${options.provider}'. Supported providers: 'anilist', 'tmdb', 'openlibrary'.`
     );
   }
 
@@ -116,7 +122,21 @@ export async function runIngestionPipeline(
             excludeExternalIds: options.excludeExternalIds,
             includeExternalIds: options.includeExternalIds,
           })
-        : await fetchAniListCategoryBatch({
+        : options.provider === "openlibrary"
+          ? await fetchOpenLibraryCategoryBatch({
+              category: category as OpenLibraryCategorySlug,
+              limit: options.limit,
+              startPage,
+              sort: options.sort,
+              includeSequels: options.includeSequels,
+              minScore: options.minScore,
+              existingExtKeys,
+              existingSlugsByCategory,
+              existingTitleKeysByCategory,
+              excludeExternalIds: options.excludeExternalIds,
+              includeExternalIds: options.includeExternalIds,
+            })
+          : await fetchAniListCategoryBatch({
             category: category as AniListCategorySlug,
             limit: options.limit,
             startPage,

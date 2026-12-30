@@ -104,6 +104,7 @@ const VALID_CATEGORIES = new Set([
   "light-novels",
   "movies",
   "tv-series",
+  "books",
 ]);
 
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;

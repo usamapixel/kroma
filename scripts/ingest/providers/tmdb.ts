@@ -163,6 +163,7 @@ interface TmdbDiscoverResultItem {
   title?: string;
   name?: string;
   original_language?: string;
+  origin_country?: string[];
   genre_ids?: number[];
   vote_average?: number;
   vote_count?: number;
@@ -222,6 +223,277 @@ const LANGUAGE_COUNTRY_FALLBACK: Record<string, string> = {
 
 const TMDB_EXCLUDED_GENRE_IDS = new Set([99, 10763, 10764, 10766, 10767]);
 const TMDB_ANIMATION_GENRE_ID = 16;
+const TMDB_EXCLUDED_TV_TYPES = new Set([
+  "documentary",
+  "reality",
+  "talk show",
+  "news",
+  "video",
+]);
+
+export interface CuratedTvRelationSpec {
+  targetExternalId: string;
+  targetTitle: string;
+  relationType: "sequel_to" | "prequel_to" | "spinoff_of" | "same_universe";
+  isBidirectional?: boolean;
+  explanation: string;
+  evidenceSource: string;
+  evidenceUrl: string;
+}
+
+const TMDB_TV_ORIGIN_COUNTRY_OVERRIDES: Record<number, string> = {
+  // US flagship series whose TMDB origin_country lists CA first due to Vancouver filming.
+  1972: "US", // Battlestar Galactica (2004)
+  288673: "US", // Carrie (2026)
+};
+
+const TMDB_TV_CREATOR_FALLBACKS: Record<
+  number,
+  Array<{ id: number; name: string; role: string }>
+> = {
+  // TMDB omits created_by for Justice League Unlimited (2004).
+  84200: [{ id: 34934, name: "Bruce Timm", role: "showrunner" }],
+};
+
+export function normalizeTmdbNetworkName(raw: string): string {
+  return collapseWs(raw).replace(/\s*\(Online\)\s*$/i, "").trim();
+}
+
+export function deduplicateTmdbNetworks(networks: TmdbCompanyRef[]): TmdbCompanyRef[] {
+  const normalized = networks.map((net) => ({
+    ...net,
+    name: normalizeTmdbNetworkName(net.name ?? ""),
+  }));
+  const namesLower = new Set(normalized.map((n) => n.name.toLowerCase()));
+  const dropMax = namesLower.has("hbo max") && namesLower.has("max");
+  const dropEpix = namesLower.has("mgm+") && namesLower.has("epix");
+
+  return normalized.filter((n) => {
+    const low = n.name.toLowerCase();
+    if (!n.id || !low) return false;
+    if (dropMax && low === "max") return false;
+    if (dropEpix && low === "epix") return false;
+    return true;
+  });
+}
+
+/**
+ * Curated official TV sequel / prequel / spin-off links keyed by source TMDB TV numeric ID.
+ * `dedup.ts` only emits a relation when both endpoints resolve to existing or staged works.
+ */
+export const CURATED_TV_VERIFIED_RELATIONS: Record<number, CuratedTvRelationSpec[]> = {
+  // Game of Thrones prequels (target: Game of Thrones, existing TVS · 014, tv-1399)
+  94997: [
+    {
+      targetExternalId: "tv-1399",
+      targetTitle: "Game of Thrones",
+      relationType: "prequel_to",
+      explanation:
+        "HBO prequel series chronicling the rise and civil war of House Targaryen nearly two centuries before Game of Thrones.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/House_of_the_Dragon",
+    },
+  ],
+  224372: [
+    {
+      targetExternalId: "tv-1399",
+      targetTitle: "Game of Thrones",
+      relationType: "prequel_to",
+      explanation:
+        "HBO prequel series adapting George R. R. Martin's Tales of Dunk and Egg, set roughly a century before Game of Thrones.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/A_Knight_of_the_Seven_Kingdoms_(TV_series)",
+    },
+  ],
+  // Avatar sequel (target: Avatar: The Last Airbender, existing TVS · 017, tv-246)
+  33880: [
+    {
+      targetExternalId: "tv-246",
+      targetTitle: "Avatar: The Last Airbender",
+      relationType: "sequel_to",
+      explanation:
+        "Official Nickelodeon sequel series set seventy years after Avatar: The Last Airbender, following Avatar Korra.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/The_Legend_of_Korra",
+    },
+  ],
+  // DCAU Batman Beyond (target: Batman: The Animated Series, existing TVS · 028, tv-2098)
+  513: [
+    {
+      targetExternalId: "tv-2098",
+      targetTitle: "Batman: The Animated Series",
+      relationType: "sequel_to",
+      explanation:
+        "Official DC Animated Universe sequel set decades after Batman: The Animated Series, with Bruce Wayne mentoring Terry McGinnis.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/Batman_Beyond",
+    },
+  ],
+  // X-Men '97 -> X-Men (1992)
+  138502: [
+    {
+      targetExternalId: "tv-4574",
+      targetTitle: "X-Men",
+      relationType: "sequel_to",
+      explanation:
+        "Official revival and direct narrative continuation of the 1992 animated series X-Men.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/X-Men_%2797",
+    },
+  ],
+  // Justice League Unlimited -> Justice League (2001)
+  84200: [
+    {
+      targetExternalId: "tv-1618",
+      targetTitle: "Justice League",
+      relationType: "sequel_to",
+      explanation:
+        "Direct sequel and expansion of the 2001 DC Animated Universe series Justice League.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/Justice_League_Unlimited",
+    },
+  ],
+  // Yellowstone prequels & spin-off (target: Yellowstone, tv-73586)
+  118357: [
+    {
+      targetExternalId: "tv-73586",
+      targetTitle: "Yellowstone",
+      relationType: "prequel_to",
+      explanation:
+        "Official prequel series depicting the Dutton family's nineteenth-century migration to Montana before Yellowstone.",
+      evidenceSource: "Paramount+",
+      evidenceUrl: "https://www.paramountplus.com/sneak-peak/dutton-story-viewing-order-guide/",
+    },
+  ],
+  157744: [
+    {
+      targetExternalId: "tv-73586",
+      targetTitle: "Yellowstone",
+      relationType: "prequel_to",
+      explanation:
+        "Official prequel series chronicling the Dutton family during Prohibition and the early twentieth century before Yellowstone.",
+      evidenceSource: "Paramount+",
+      evidenceUrl: "https://www.paramountplus.com/sneak-peak/yellowstone-origin-stories-1883-1923/",
+    },
+  ],
+  299167: [
+    {
+      targetExternalId: "tv-73586",
+      targetTitle: "Yellowstone",
+      relationType: "spinoff_of",
+      explanation:
+        "Official spin-off following Yellowstone characters Rip Wheeler and Beth Dutton as they begin a new life in South Texas.",
+      evidenceSource: "Variety",
+      evidenceUrl: "https://au.variety.com/2026/tv/news/dutton-ranch-showrunner-chad-feehan-fired-35884/",
+    },
+  ],
+  // Dexter: Resurrection -> Dexter
+  259909: [
+    {
+      targetExternalId: "tv-1405",
+      targetTitle: "Dexter",
+      relationType: "sequel_to",
+      explanation:
+        "Official sequel series continuing the story of Dexter Morgan from the original Showtime series Dexter.",
+      evidenceSource: "Variety",
+      evidenceUrl: "https://au.variety.com/2025/tv/global/dexter-resurrection-renewed-season-2-28694/",
+    },
+  ],
+  // Merlí. Sapere Aude -> Merlí
+  95601: [
+    {
+      targetExternalId: "tv-62914",
+      targetTitle: "Merlí",
+      relationType: "spinoff_of",
+      explanation:
+        "Official spin-off following Merlí alumnus Pol Rubio as he begins philosophy studies at the University of Barcelona.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/Merl%C3%AD:_Sapere_Aude",
+    },
+  ],
+  // One Chicago spin-off -> Chicago Fire
+  58841: [
+    {
+      targetExternalId: "tv-44006",
+      targetTitle: "Chicago Fire",
+      relationType: "spinoff_of",
+      explanation:
+        "First spin-off of NBC's Chicago Fire, focusing on the Intelligence Unit of the Chicago Police Department.",
+      evidenceSource: "NBC",
+      evidenceUrl: "https://www.nbc.com/nbc-insider/nbc-procedural-tv-shows-history-photos",
+    },
+  ],
+  // Station 19 -> Grey's Anatomy
+  76773: [
+    {
+      targetExternalId: "tv-1416",
+      targetTitle: "Grey's Anatomy",
+      relationType: "spinoff_of",
+      explanation:
+        "Official Seattle firefighter drama spin-off created within the Grey's Anatomy universe.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/Station_19",
+    },
+  ],
+  // Marvel's The Punisher -> Marvel's Daredevil
+  67178: [
+    {
+      targetExternalId: "tv-61889",
+      targetTitle: "Marvel's Daredevil",
+      relationType: "spinoff_of",
+      explanation:
+        "Official spin-off centered on Frank Castle following his introduction in Season 2 of Marvel's Daredevil.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/The_Punisher_(TV_series)",
+    },
+  ],
+  // Star Trek: Deep Space Nine <-> Star Trek: The Next Generation
+  580: [
+    {
+      targetExternalId: "tv-655",
+      targetTitle: "Star Trek: The Next Generation",
+      relationType: "same_universe",
+      isBidirectional: true,
+      explanation:
+        "Both series take place in the 24th-century Star Trek fictional universe, with Deep Space Nine commissioned following The Next Generation and drawing on characters and Alpha Quadrant factions introduced there.",
+      evidenceSource: "Wikipedia",
+      evidenceUrl: "https://en.wikipedia.org/wiki/Star_Trek:_Deep_Space_Nine",
+    },
+  ],
+};
+
+export function shouldExcludeTmdbTvItem(params: {
+  originalLanguage?: string | null;
+  originCountries?: string[];
+  genreIds?: number[];
+  type?: string | null;
+  overview?: string | null;
+  firstAirDate?: string | null;
+  requireDetailFields?: boolean;
+}): boolean {
+  const lang = (params.originalLanguage ?? "").trim().toLowerCase();
+  const countries = (params.originCountries ?? []).map((c) => c.trim().toUpperCase());
+  const genreIds = params.genreIds ?? [];
+  const isAnimation = genreIds.includes(TMDB_ANIMATION_GENRE_ID);
+
+  if (isAnimation && (lang === "ja" || countries.includes("JP"))) {
+    return true;
+  }
+  if (isAnimation && (lang === "zh" || lang === "cn")) {
+    return true;
+  }
+  if (genreIds.some((gid) => TMDB_EXCLUDED_GENRE_IDS.has(gid))) {
+    return true;
+  }
+  if (params.type && TMDB_EXCLUDED_TV_TYPES.has(params.type.trim().toLowerCase())) {
+    return true;
+  }
+  if (params.requireDetailFields) {
+    if (!params.overview || !params.overview.trim()) return true;
+    if (!params.firstAirDate || !params.firstAirDate.trim()) return true;
+  }
+  return false;
+}
 
 const GENERIC_CHARACTER_RE =
   /^(?:himself|herself|themselves|self|narrator|the\s+narrator|voice|host|guest|presenter|announcer|interviewer|contestant|participant|uncredited|extra|cameo|various|additional\s+voices|unknown|unnamed|stenographer|court\s+clerk|defendant|guard|guards|waiter|waitress|officer|police\s+officer|cop|detective|doctor|nurse|soldier|man|woman|boy|girl|kid|child|bartender|driver|clerk|receptionist|reporter|journalist|news\s+anchor|passenger|pedestrian|bystander|student|teacher|lawyer|judge|priest|monk|king|queen|prince|princess|pilot|agent|thug|henchman|bodyguard|secretary|assistant|cashier|customer|shopkeeper|villager|citizen|crowd|dancer|singer|musician)$/i;
@@ -861,6 +1133,7 @@ export function normalizeTmdbTv(detail: TmdbTvDetail): NormalizedWorkCandidate {
 
   const originalLanguage = detail.original_language?.trim().toLowerCase() || null;
   const originCountry =
+    TMDB_TV_ORIGIN_COUNTRY_OVERRIDES[detail.id] ??
     validCountryCode(detail.origin_country?.[0]) ??
     (originalLanguage ? LANGUAGE_COUNTRY_FALLBACK[originalLanguage] ?? null : null);
 
@@ -923,12 +1196,17 @@ export function normalizeTmdbTv(detail: TmdbTvDetail): NormalizedWorkCandidate {
       }
     }
   }
+  if (creators.length === 0) {
+    for (const fb of TMDB_TV_CREATOR_FALLBACKS[detail.id] ?? []) {
+      pushCreator(fb.id, fb.name, fb.role, 2);
+    }
+  }
 
-  // Organizations: primary network (up to 2) + fallback production company (1)
+  // Organizations: primary network (up to 2, rebrand-deduplicated) + fallback production company (1)
   const organizations: NormalizedOrganizationCredit[] = [];
   const seenOrg = new Set<string>();
-  for (const net of (detail.networks ?? []).slice(0, 2)) {
-    const name = collapseWs(net.name ?? "");
+  for (const net of deduplicateTmdbNetworks(detail.networks ?? []).slice(0, 2)) {
+    const name = net.name;
     if (!net.id || !name) continue;
     const slug = slugifyOrganizationName(name);
     if (seenOrg.has(slug)) continue;
@@ -1065,7 +1343,20 @@ export function normalizeTmdbTv(detail: TmdbTvDetail): NormalizedWorkCandidate {
     creators,
     organizations,
     characters,
-    relations: [],
+    relations: (CURATED_TV_VERIFIED_RELATIONS[detail.id] ?? []).map((rel) => ({
+      otherProvider: "tmdb" as const,
+      otherExternalId: rel.targetExternalId,
+      otherTitle: rel.targetTitle,
+      otherMediaType: "TV_SERIES",
+      relationType: rel.relationType,
+      direction: "source_is_this" as const,
+      isBidirectional: rel.isBidirectional ?? rel.relationType === "same_universe",
+      rawRelationType: `CURATED_TV_${rel.relationType.toUpperCase()}`,
+      explanation: rel.explanation,
+      evidenceType: "editorial_citation" as const,
+      evidenceSource: rel.evidenceSource,
+      evidenceUrl: rel.evidenceUrl,
+    })),
     ambiguousRelations: [],
   };
 }
@@ -1271,8 +1562,8 @@ export async function fetchTmdbCategoryBatch(options: {
   const existingSlugsByCategory = options.existingSlugsByCategory ?? new Set<string>();
   const existingTitleKeysByCategory =
     options.existingTitleKeysByCategory ?? new Set<string>();
-  const maxPages = options.maxPages ?? 8;
   const target = Math.max(1, Math.min(options.limit, 200));
+  const maxPages = options.maxPages ?? Math.max(8, Math.ceil(target / 3));
 
   const isMovie = options.category === "movies";
   const scope = isMovie ? "movie" : "tv";
@@ -1294,7 +1585,9 @@ export async function fetchTmdbCategoryBatch(options: {
       ? "4000"
       : "1000"
     : sortMode === "curated"
-      ? "1500"
+      ? target > 50
+        ? "500"
+        : "1500"
       : "500";
   const withoutGenres = isMovie ? "99" : "99,10763,10764,10766,10767";
 
@@ -1308,7 +1601,7 @@ export async function fetchTmdbCategoryBatch(options: {
 
   const fetchSingleTmdbCandidate = async (
     tmdbId: number
-  ): Promise<NormalizedWorkCandidate> => {
+  ): Promise<NormalizedWorkCandidate | null> => {
     if (isMovie) {
       const detail = await tmdbGetJson<TmdbMovieDetail>(auth, `/movie/${tmdbId}`, {
         language: "en-US",
@@ -1318,7 +1611,7 @@ export async function fetchTmdbCategoryBatch(options: {
       if (detail.belongs_to_collection?.id) {
         const cid = detail.belongs_to_collection.id;
         if (!collectionCache.has(cid)) {
-          await sleep(120);
+          await sleep(100);
           try {
             const coll = await tmdbGetJson<TmdbCollectionDetail>(
               auth,
@@ -1338,6 +1631,19 @@ export async function fetchTmdbCategoryBatch(options: {
       language: "en-US",
       append_to_response: "aggregate_credits,credits,external_ids",
     });
+    if (
+      shouldExcludeTmdbTvItem({
+        originalLanguage: detail.original_language,
+        originCountries: detail.origin_country,
+        genreIds: (detail.genres ?? []).map((g) => g.id),
+        type: detail.type,
+        overview: detail.overview,
+        firstAirDate: detail.first_air_date,
+        requireDetailFields: true,
+      })
+    ) {
+      return null;
+    }
     return normalizeTmdbTv(detail);
   };
 
@@ -1346,8 +1652,9 @@ export async function fetchTmdbCategoryBatch(options: {
     if (!includeSequels && newPreferredCount >= target) break;
     const numericId = Number(extId.slice(scope.length + 1));
     if (!Number.isInteger(numericId) || numericId <= 0) continue;
-    await sleep(150);
+    await sleep(100);
     const cand = await fetchSingleTmdbCandidate(numericId);
+    if (!cand) continue;
     seenPoolExternalIds.add(cand.providerExternalId);
     pool.push(cand);
     if (
@@ -1392,18 +1699,29 @@ export async function fetchTmdbCategoryBatch(options: {
       }
       // Avoid duplicating KROMA's anime and documentary/reality categories
       const genreIds = item.genre_ids ?? [];
-      if (
-        item.original_language === "ja" &&
-        genreIds.includes(TMDB_ANIMATION_GENRE_ID)
+      if (isMovie) {
+        if (
+          item.original_language === "ja" &&
+          genreIds.includes(TMDB_ANIMATION_GENRE_ID)
+        ) {
+          continue;
+        }
+        if (genreIds.some((gid) => TMDB_EXCLUDED_GENRE_IDS.has(gid))) {
+          continue;
+        }
+      } else if (
+        shouldExcludeTmdbTvItem({
+          originalLanguage: item.original_language,
+          originCountries: item.origin_country,
+          genreIds,
+        })
       ) {
         continue;
       }
-      if (genreIds.some((gid) => TMDB_EXCLUDED_GENRE_IDS.has(gid))) {
-        continue;
-      }
 
-      await sleep(150);
+      await sleep(100);
       const cand = await fetchSingleTmdbCandidate(item.id);
+      if (!cand) continue;
       seenPoolExternalIds.add(cand.providerExternalId);
       pool.push(cand);
 

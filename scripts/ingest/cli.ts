@@ -14,6 +14,7 @@ import type {
   IngestCategorySlug,
   IngestCliOptions,
   IngestionProvider,
+  OpenLibraryCategorySlug,
   TmdbCategorySlug,
 } from "./types";
 
@@ -32,7 +33,15 @@ const ALLOWED_TMDB_CATEGORIES = new Set<TmdbCategorySlug>([
   "tv-series",
 ]);
 
-const ALLOWED_PROVIDERS = new Set<IngestionProvider>(["anilist", "tmdb"]);
+const ALLOWED_OPENLIBRARY_CATEGORIES = new Set<OpenLibraryCategorySlug>([
+  "books",
+]);
+
+const ALLOWED_PROVIDERS = new Set<IngestionProvider>([
+  "anilist",
+  "tmdb",
+  "openlibrary",
+]);
 
 function printUsage(): void {
   console.log(`KROMA Ingestion CLI (Phase 1 — Read-Only Dry-Run Prototype)
@@ -40,11 +49,13 @@ function printUsage(): void {
 Usage:
   npm run ingest -- --provider anilist --categories anime,manga --limit 10 --dry-run
   npm run ingest -- --provider tmdb --categories movies,tv-series --limit 25 --dry-run
+  npm run ingest -- --provider openlibrary --category books --limit 50 --batch-name batch6 --dry-run
 
 Options:
-  --provider <name>     Provider adapter (anilist | tmdb)
+  --provider <name>     Provider adapter (anilist | tmdb | openlibrary)
   --category <slug>     anilist: anime | manga | manhwa | manhua | light-novels
                         tmdb: movies | tv-series
+                        openlibrary: books
   --categories <list>   Comma-separated categories to combine before relation linking
   --limit <number>      Max records to fetch per category (default: 10, max: 200)
   --page <number>       Starting page cursor (default: 1)
@@ -159,12 +170,16 @@ function parseArgs(argv: string[]): IngestCliOptions | null {
 
   if (!ALLOWED_PROVIDERS.has(provider as IngestionProvider)) {
     throw new Error(
-      `Invalid or missing --provider '${provider}'. Supported providers: anilist, tmdb.`
+      `Invalid or missing --provider '${provider}'. Supported providers: anilist, tmdb, openlibrary.`
     );
   }
   const typedProvider = provider as IngestionProvider;
   const allowedForProvider: Set<string> =
-    typedProvider === "tmdb" ? ALLOWED_TMDB_CATEGORIES : ALLOWED_ANILIST_CATEGORIES;
+    typedProvider === "tmdb"
+      ? ALLOWED_TMDB_CATEGORIES
+      : typedProvider === "openlibrary"
+        ? ALLOWED_OPENLIBRARY_CATEGORIES
+        : ALLOWED_ANILIST_CATEGORIES;
   const rawCategoryList = categoriesRaw
     ? categoriesRaw.split(",").map((s) => s.trim()).filter(Boolean)
     : category

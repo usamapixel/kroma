@@ -13,12 +13,16 @@ import {
   cleanTmdbCharacterName,
   collapseWs,
   countAiredSeasonsAndEpisodes,
+  CURATED_TV_VERIFIED_RELATIONS,
+  deduplicateTmdbNetworks,
   extractTmdbCharacterNames,
+  normalizeTmdbNetworkName,
   slugifyOrganizationName,
   mapTmdbGenres,
   normalizeTmdbMovie,
   normalizeTmdbTv,
   selectCuratedTmdbCandidates,
+  shouldExcludeTmdbTvItem,
 } from "./providers/tmdb";
 import {
   type AniListMediaNode,
@@ -35,7 +39,7 @@ import {
   splitSentences,
 } from "./providers/anilist";
 import { generateStagedSql } from "./report";
-import type { CatalogSnapshot, NormalizedWorkCandidate } from "./types";
+import type { CatalogSnapshot, ExistingWorkRef, NormalizedWorkCandidate } from "./types";
 import { validateCandidate } from "./validate";
 
 function makeSampleAniListNode(
@@ -2008,5 +2012,199 @@ describe("Phase 1 Ingestion Pipeline", () => {
     assert.equal(dedup.proposedRelations[0].sourceSlug, "aliens");
     assert.equal(dedup.proposedRelations[0].targetSlug, "alien");
     assert.equal(dedup.proposedRelations[0].relationType, "sequel_to");
+  });
+
+  it("excludes anime, donghua, documentaries, reality, talk shows, and incomplete TMDB TV items", () => {
+    assert.equal(
+      shouldExcludeTmdbTvItem({ originalLanguage: "ja", genreIds: [16, 10759] }),
+      true
+    );
+    assert.equal(
+      shouldExcludeTmdbTvItem({ originalLanguage: "en", originCountries: ["JP"], genreIds: [16, 18] }),
+      true
+    );
+    assert.equal(
+      shouldExcludeTmdbTvItem({ originalLanguage: "zh", genreIds: [16, 10765] }),
+      true
+    );
+    assert.equal(
+      shouldExcludeTmdbTvItem({ originalLanguage: "en", genreIds: [99] }),
+      true
+    );
+    assert.equal(
+      shouldExcludeTmdbTvItem({ originalLanguage: "en", genreIds: [18], type: "Reality" }),
+      true
+    );
+    assert.equal(
+      shouldExcludeTmdbTvItem({ originalLanguage: "en", genreIds: [35], type: "Talk Show" }),
+      true
+    );
+    assert.equal(
+      shouldExcludeTmdbTvItem({
+        originalLanguage: "en",
+        genreIds: [18],
+        type: "Scripted",
+        overview: "",
+        firstAirDate: "2020-01-01",
+        requireDetailFields: true,
+      }),
+      true
+    );
+    // Western non-anime scripted animation & live-action drama pass
+    assert.equal(
+      shouldExcludeTmdbTvItem({
+        originalLanguage: "en",
+        originCountries: ["US"],
+        genreIds: [16, 10765],
+        type: "Scripted",
+        overview: "A valid animated series.",
+        firstAirDate: "2012-04-14",
+        requireDetailFields: true,
+      }),
+      false
+    );
+    assert.equal(
+      shouldExcludeTmdbTvItem({
+        originalLanguage: "ko",
+        originCountries: ["KR"],
+        genreIds: [18],
+        type: "Scripted",
+        overview: "A valid Korean drama.",
+        firstAirDate: "2019-12-14",
+        requireDetailFields: true,
+      }),
+      false
+    );
+  });
+
+  it("attaches curated official TV sequel/prequel relations and resolves against live catalog", () => {
+    const snap = makeEmptySnapshot();
+    const got: ExistingWorkRef = {
+      id: "work-got",
+      slug: "game-of-thrones",
+      categorySlug: "tv-series",
+      title: "Game of Thrones",
+      originalTitle: null,
+      editionCode: "TVS · 014",
+      releaseYear: 2011,
+      normalizedTitles: [normalizeTitleKey("Game of Thrones")],
+    };
+    snap.worksById.set(got.id, got);
+    snap.worksBySlug.set(got.slug, got);
+    snap.worksByExtId.set("tmdb::tv::1399", got);
+
+    const hotd = normalizeTmdbTv({
+      id: 94997,
+      name: "House of the Dragon",
+      original_language: "en",
+      origin_country: ["US"],
+      first_air_date: "2022-08-21",
+      status: "Returning Series",
+      in_production: true,
+      vote_average: 8.4,
+      overview: "The Targaryen civil war unfolds.",
+      genres: [{ id: 18, name: "Drama" }],
+      external_ids: { imdb_id: "tt11198330", wikidata_id: "Q72930286" },
+    });
+
+    assert.equal(hotd.relations.length, 1);
+    assert.equal(hotd.relations[0].otherExternalId, "tv-1399");
+    assert.equal(hotd.relations[0].relationType, "prequel_to");
+
+    const dedup = deduplicateCandidates([hotd], snap);
+    assert.equal(dedup.proposedRelations.length, 1);
+    assert.equal(dedup.proposedRelations[0].sourceSlug, "house-of-the-dragon");
+    assert.equal(dedup.proposedRelations[0].targetSlug, "game-of-thrones");
+    assert.equal(dedup.proposedRelations[0].relationType, "prequel_to");
+  });
+
+  it("normalizes rebranded TV networks, applies country/creator overrides, and links DS9 to TNG", () => {
+    assert.equal(normalizeTmdbNetworkName("BBC Three (Online)"), "BBC Three");
+    assert.deepEqual(
+      deduplicateTmdbNetworks([
+        { id: 1, name: "Max" },
+        { id: 2, name: "HBO Max" },
+      ]).map((n) => n.name),
+      ["HBO Max"]
+    );
+    assert.deepEqual(
+      deduplicateTmdbNetworks([
+        { id: 3, name: "Epix" },
+        { id: 4, name: "MGM+" },
+      ]).map((n) => n.name),
+      ["MGM+"]
+    );
+
+    const bsg = normalizeTmdbTv({
+      id: 1972,
+      name: "Battlestar Galactica",
+      original_language: "en",
+      origin_country: ["CA"],
+      first_air_date: "2004-12-08",
+      status: "Ended",
+      overview: "Humanity flees across space aboard the Battlestar Galactica.",
+      genres: [{ id: 18, name: "Drama" }],
+    });
+    assert.equal(bsg.originCountry, "US");
+
+    const carrie = normalizeTmdbTv({
+      id: 288673,
+      name: "Carrie",
+      original_language: "en",
+      origin_country: ["CA"],
+      first_air_date: "2026-10-07",
+      status: "Returning Series",
+      in_production: true,
+      overview: "A telekinetic teenager confronts bullying and her mother.",
+      genres: [{ id: 18, name: "Drama" }],
+    });
+    assert.equal(carrie.originCountry, "US");
+
+    const jlu = normalizeTmdbTv({
+      id: 84200,
+      name: "Justice League Unlimited",
+      original_language: "en",
+      origin_country: ["US"],
+      first_air_date: "2004-07-31",
+      status: "Ended",
+      overview: "An expanded Justice League defends Earth.",
+      genres: [{ id: 16, name: "Animation" }],
+    });
+    assert.equal(jlu.creators.length, 1);
+    assert.equal(jlu.creators[0].name, "Bruce Timm");
+    assert.equal(jlu.creators[0].externalId?.externalId, "person-34934");
+
+    const ds9 = normalizeTmdbTv({
+      id: 580,
+      name: "Star Trek: Deep Space Nine",
+      original_language: "en",
+      origin_country: ["US"],
+      first_air_date: "1993-01-03",
+      status: "Ended",
+      overview: "Commanders guard a strategic Cardassian space station.",
+      genres: [{ id: 10765, name: "Sci-Fi & Fantasy" }],
+    });
+    assert.equal(ds9.relations.length, 1);
+    assert.equal(ds9.relations[0].otherExternalId, "tv-655");
+    assert.equal(ds9.relations[0].relationType, "same_universe");
+    assert.equal(ds9.relations[0].isBidirectional, true);
+    assert.equal(ds9.relations[0].direction, "source_is_this");
+    assert.equal(ds9.relations[0].evidenceSource, "Wikipedia");
+    assert.ok(!ds9.relations[0].evidenceUrl.includes("themoviedb.org"));
+
+    for (const [tvId, specs] of Object.entries(CURATED_TV_VERIFIED_RELATIONS)) {
+      for (const spec of specs) {
+        assert.ok(
+          spec.evidenceSource.trim().length > 0 &&
+            spec.evidenceSource !== "TMDB / Official Series Record",
+          `Invalid evidenceSource for tv-${tvId}`
+        );
+        assert.ok(
+          spec.evidenceUrl.startsWith("https://") &&
+            !/^https:\/\/www\.themoviedb\.org\/tv\/\d+$/.test(spec.evidenceUrl),
+          `Bare TMDB URL disallowed for tv-${tvId}: ${spec.evidenceUrl}`
+        );
+      }
+    }
   });
 });

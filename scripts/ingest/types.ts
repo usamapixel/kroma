@@ -5,7 +5,7 @@
  * NEVER be imported by Next.js runtime code inside `src/`.
  */
 
-export type IngestionProvider = "anilist" | "tmdb";
+export type IngestionProvider = "anilist" | "tmdb" | "openlibrary";
 
 export type AniListCategorySlug =
   | "anime"
@@ -16,7 +16,12 @@ export type AniListCategorySlug =
 
 export type TmdbCategorySlug = "movies" | "tv-series";
 
-export type IngestCategorySlug = AniListCategorySlug | TmdbCategorySlug;
+export type OpenLibraryCategorySlug = "books";
+
+export type IngestCategorySlug =
+  | AniListCategorySlug
+  | TmdbCategorySlug
+  | OpenLibraryCategorySlug;
 
 export type DbWorkStatus =
   | "completed"
@@ -219,6 +224,13 @@ export interface NormalizedWorkCandidate {
     artwork: ArtworkPlateSpec;
     sourceFormat?: string | null;
     statusNote?: string;
+    coverUrl?: string;
+    coverCredit?: string;
+    coverSourceName?: string;
+    coverSourceUrl?: string;
+    coverAltText?: string;
+    coverWidthPx?: number;
+    coverHeightPx?: number;
   };
   externalIdentifiers: NormalizedExternalId[];
   genres: NormalizedGenre[];

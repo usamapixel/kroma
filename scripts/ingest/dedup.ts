@@ -71,12 +71,13 @@ function supabaseGetRaw(
   config: { url: string; key: string },
   table: string,
   select: string,
-  limit = 1000
+  limit = 1000,
+  offset = 0
 ): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
     const attempt = (n: number) => {
       const u = new URL(
-        `${config.url}/rest/v1/${table}?select=${encodeURIComponent(select)}&limit=${limit}`
+        `${config.url}/rest/v1/${table}?select=${encodeURIComponent(select)}&limit=${limit}&offset=${offset}`
       );
       const req = https.request(
         {
@@ -121,13 +122,25 @@ async function supabaseGetJson<T>(
   select: string,
   limit = 1000
 ): Promise<T[]> {
-  const res = await supabaseGetRaw(config, table, select, limit);
-  if (res.status < 200 || res.status >= 300) {
-    throw new Error(
-      `Read-only Supabase GET failed on ${table} (HTTP ${res.status}): ${res.body.slice(0, 180)}`
-    );
+  const pageSize = Math.max(1, Math.min(limit, 1000));
+  const maxRows = 50000;
+  const rows: T[] = [];
+  let offset = 0;
+
+  while (offset < maxRows) {
+    const res = await supabaseGetRaw(config, table, select, pageSize, offset);
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(
+        `Read-only Supabase GET failed on ${table} (HTTP ${res.status}): ${res.body.slice(0, 180)}`
+      );
+    }
+    const page = JSON.parse(res.body) as T[];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+    offset += pageSize;
   }
-  return JSON.parse(res.body) as T[];
+
+  return rows;
 }
 
 export function normalizeTitleKey(raw: string): string {

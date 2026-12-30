@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "ingest": "tsx scripts/ingest/cli.ts",
-    "test:ingest": "tsx --test scripts/ingest/pipeline.test.ts"
+    "test:ingest": "tsx --test scripts/ingest/pipeline.test.ts scripts/ingest/openlibrary.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

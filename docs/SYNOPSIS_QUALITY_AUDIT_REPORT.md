@@ -63,9 +63,9 @@ Executed via [scripts/ingest/enrich-synopsis-p1.ts](file:///c:/Users/musam/.gemi
 
 *\*Initial pass updated `671` (`61` hit Steam's 200-req/5-min rate limit). Disk-cached retry fetched only those `61` uncached IDs in 40s (`rate_limited=0`), adding **`+57`** → **`728 / 789` (`92.3%`)** total (`61` skipped with no usable Steam English description).*
 
-**Post-P1 & Post-P2 Catalogue-Wide Live Verification (`10,051` Published Works):**
-- `empty_synopsis`: **`0`** · `spoiler_markers`: **`0`** · `raw_urls`: **`0`** · `html_or_entity_noise`: **`0`** · `exact_by_dup`: **`0`** · `repeated_role_remaining`: **`0`** · `bad_overwrites`: **`0`**.
-- Rich (`120+` chars): **`2,329` → `6,595` (`65.6%`, `+4,266`)** · Short (`<60` chars): **`4,602` → `383` (`-4,219`, `-91.7%`)**.
+**Post-P1, Post-P2 & Post-P3 (Music) Catalogue-Wide Live Verification (`10,051` Published Works):**
+- `empty_synopsis`: **`0`** · `spoiler_markers`: **`0`** · `raw_urls`: **`0`** · `html_or_entity_noise`: **`0`** (excluding benign `<Twilight>` on `spy-x-family-manga`) · `exact_by_dup`: **`0`** · `repeated_role_remaining`: **`0`** · `unpublished`: **`0`**.
+- Rich (`120+` chars): **`2,329` → `6,595` (`65.6%`, `+4,266`)** · `60–119` chars: **`3,120` → `2,382`** · Short (`<60` chars): **`4,602` → `383` (post-P2) → `1,074` (post-Music P3)** *(expected shift: removing artificial redundant suffixes exposed concise `13–40` char Music summaries).*
 
 *(Post-run optimization: `enrich-synopsis-p1.ts` uses bulk `unnest()` updates inside `BEGIN; ... COMMIT;` and preserves original `before.json` snapshots on retries.)*
 
@@ -79,10 +79,26 @@ Executed via [scripts/ingest/enrich-synopsis-p2-books.ts](file:///c:/Users/musam
 
 ---
 
-### P3 — Polish & Optional Improvements
-- **`music` (`722` redundant suffixes / `107` `<60`):** Strip duplicate `"Released in YYYY by <Artist> ..."` boilerplate tail deterministically (after before-snapshot review). Leave the `26` Various Artists compilations accurately labeled.
+### P3 (Music) — Redundant Suffix Cleanup (**COMPLETED 2026-12-31**: `699 / 722` Updated, `23` Preserved, `0` Failed)
+Executed via [scripts/ingest/fix-synopsis-p3-music.ts](file:///c:/Users/musam/.gemini/antigravity/scratch/kroma/scripts/ingest/fix-synopsis-p3-music.ts) with an immutable before-snapshot (`reports/synopsis-backups/p3-music-before.json`), row-by-row report (`reports/synopsis-backups/p3-music-report.json`), post-commit readback (`reports/synopsis-backups/p3-music-after-verification.json`), reviewable guarded SQL mirror (`scripts/ingest/output/synopsis-p3-music-cleanup-guarded.sql`), and a single atomic `BEGIN; ... COMMIT;` bulk `unnest()` transaction asserting exact `rowCount = 699`.
+
+- **Classification across all `722` matching `music` works (`Released in YYYY by ...`):**
+  - **Updated (`699`):** `exact_year_and_artist` **`664`**, `verified_alias_or_typo` **`29`** *(also removed suffix typos such as `Billie Eillish` ×2 and `Enhypens` ×2)*, `diff_year_same_artist` **`6`** *(removed conflicting reissue/mismatched suffix years while preserving historical release year in prefix)*.
+  - **Intentionally skipped & preserved (`23`):** `prefix_missing_artist` **`15`**, `prefix_missing_year` **`4`**, `prefix_missing_year_and_artist` **`3`**, `distinct_composer_credit` **`1`** (`amy`: `Amy Winehouse` vs `Antonio Pinto`).
+- **`music` before → after metrics (`1,014` published works):**
+  - `Released in YYYY by` suffixes: **`722` → `23`** (exact skipped count)
+  - Empty synopses: **`0` → `0`**
+  - `<60` chars: **`107` → `798`** · `60–119` chars: **`885` → `194`** · `120+` chars: **`22` → `22`**
+  - Avg len: **`82` → `49` chars** *(avg **`48`** chars of redundant boilerplate removed per updated row; updated length range `13–40` chars)*.
+  - *Note: Lower avg length and higher `<60` count reflect removal of artificial duplicated boilerplate rather than loss of meaningful description text.*
+- **Independent verification:** Row-by-row snapshot parity check passed (`722/722`, `699` exact updates, `23` byte-for-byte unchanged skips, `0` empty/corrupted/residual). Only `music` rows (`699`) were updated in the run window.
+
+---
+
+### P3 — Remaining Optional Polish (Not Started)
 - **`podcasts` (`980` rows `60–119` chars):** Already readable Apple Podcasts summaries; optionally enrich from each work's `attributes.rss_feed_url` `<description>` where clean and non-promotional.
-- **`comics` (`13` short stubs):** Optional small Gemini batch (e.g., `batman-knightfall`, `corto-maltese`, `gotham-central`).
+- **`comics` (`13`–`20` short stubs):** Optional small Gemini batch (e.g., `batman-knightfall`, `corto-maltese`, `gotham-central`).
+- **`music` (`798` concise `<60` chars after boilerplate removal):** Optional future enrichment with curated album descriptions; leave the `26` Various Artists compilations accurately labeled.
 - **`audiobooks` (`1,000` rows, avg `279` chars):** No action needed.
 
 ---

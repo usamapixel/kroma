@@ -1,0 +1,208 @@
+# KROMA — Master Project State & IDE Handover
+
+> **Last Verified:** 2026-12-30 (verified directly against live Supabase `mvfudmofuipntkdowvuv` and local project files)
+> **Purpose:** Complete context handover so any fresh Antigravity IDE chat inside `C:\Users\musam\.gemini\antigravity\scratch\kroma` can resume immediately without re-reading prior history.
+> **Starter Prompt for New Chat:** `Continue KROMA from AGENTS.md and PROJECT_STATE.md`
+
+---
+
+## 1. Project Identity, URLs & Integrations
+
+| Item | Value |
+|---|---|
+| **Project root** | `C:\Users\musam\.gemini\antigravity\scratch\kroma` |
+| **Stack** | Next.js 16 (App Router, `cacheComponents: true`, `partialPrefetching: true`), React 19, TypeScript, Tailwind CSS v4, Supabase PostgreSQL |
+| **GitHub repo** | `usamapixel/kroma` (branch: `main`) |
+| **Production URL** | `https://kroma-phi-six.vercel.app` |
+| **Vercel project ID** | `prj_TwtwtV2nK3LyPg9LDSZbxkEbANpg` |
+| **Supabase project** | `kroma` — `project_id: mvfudmofuipntkdowvuv` (accessible via `supabase_mcp`) |
+| **Signed-in Gemini chat** | `https://gemini.google.com/app/c4cf9e6bcb2a371a` ("Task Execution and Planning - Google Gemini") |
+| **Permanent workspace rule** | `C:\Users\musam\.gemini\antigravity\scratch\kroma\AGENTS.md` (`10,413` B — auto-loads when `kroma` is the active workspace) |
+| **Handoff archive directory** | `C:\Users\musam\.gemini\antigravity\scratch\kroma\staging\gemini-handoff\` (gitignored + ESLint-ignored) |
+
+### Environment Variables (`.env.local` — Gitignored; NEVER Print or Commit Values)
+Keys **present** in `.env.local`:
+- `KROMA_DATA_SOURCE` (`supabase` in Vercel)
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `TMDB_READ_ACCESS_TOKEN` (Bearer token; used locally by `scripts/ingest/universal_artwork_verifier.ts`)
+
+Keys **NOT present** in `.env.local`:
+- `DATABASE_URL` (direct Postgres URI — **currently the main blocker for zero-token local execution of the 22.8 MB staged SQL files**)
+- `SUPABASE_SERVICE_ROLE_KEY` / `TMDB_API_KEY` (not stored in Vercel or `.env.local`; keep secrets out of Vercel)
+
+> **Security note:** Raw API keys, tokens, and credentials are intentionally **not** copied into this Markdown file. Keep them exclusively in `.env.local` and your connected MCP/browser sessions.
+
+---
+
+## 2. Operating Rules & User Authorizations
+
+All permanent working rules live in [`AGENTS.md`](AGENTS.md) (`10,413` B, with both Next.js generated blocks preserved). Key points:
+- **Gemini-first workflow:** Use the signed-in Gemini browser session (`https://gemini.google.com/app/c4cf9e6bcb2a371a`) as the primary worker for bulk research, metadata collection, curation, SQL/code drafting, and ZIP packaging to minimize Antigravity/ChatGPT quota usage.
+- **Antigravity role:** Local execution, live DB verification/dedup, integration, type-check/lint/test/build, GitHub, Vercel, and end-to-end QA. Never trust Gemini's claimed counts/schemas without verifying locally against the real codebase and live DB.
+- **Autonomous authority (explicitly approved by user):** Authorized to prepare/execute safe transactional imports, publish curated batches, fix verified data errors, commit/push intended code changes, and deploy verified improvements — while keeping reports concise and stopping only for genuine external blockers.
+- **Hard safeguards (never override):**
+  - Never expose, print, commit, or transmit secrets/credentials.
+  - Never weaken auth, RLS, or security checks.
+  - Never fabricate metadata, identifiers, relationships, or artwork licensing claims.
+  - Never commit `reports/`, `staging/`, `scripts/artwork/output/`, or `scripts/ingest/output/`.
+  - Keep `public.verified_connections` strictly separate from `public.ai_connections`.
+  - Always use safe transactions (`BEGIN; ... COMMIT;`), row-count guards, and post-change live verification.
+
+---
+
+## 3. Live Supabase Database State (Verified 2026-12-30)
+
+Project `kroma` (`mvfudmofuipntkdowvuv`):
+
+| Table / Metric | Live Count |
+|---|---:|
+| `public.works` (total / published / unpublished) | **1,753 / 1,753 / 0** |
+| `public.media_assets` | **1,753** (`0` orphans, `0` works without primary cover) |
+| `public.work_media_assets` | **1,753** |
+| `non-free-editorial` covers remaining | **3** (Batch 7: `castlevania-symphony-of-the-night`, `silent-hill-2`, `super-metroid`) |
+| `public.verified_connections` | **173** |
+| `public.ai_connections` | **16** |
+| `public.external_identifiers` | **4,832** |
+| `public.genres` | **104** |
+| `public.creators` | **1,310** |
+| `public.organizations` | **653** (`vintage` & `faber-and-faber` merged cleanly; `vintage-books` & `faber-faber` deleted) |
+| `public.characters` | **1,635** |
+
+### Active `public.media_categories` (All 10 Active)
+
+| `id` | `slug` | `short_code` | Published Works | Notes |
+|---:|---|---|---:|---|
+| 1 | `anime` | `ANM` | **49** | Active |
+| 16 | `audiobooks` | `AUD` | **0** | Added 2026-12-30; ready for `batch17-audiobooks` |
+| 6 | `books` | `BOK` | **192** | Active (Batches 6, 8, 10 live & polished) |
+| 13 | `comics` | `CMX` | **0** | Activated 2026-12-30; ready for `batch16-comics` |
+| 3 | `movies` | `FLM` | **96** | Active |
+| 5 | `video-games` | `GME` | **115** | Active |
+| 2 | `manga` | `MNG` | **49** | Active |
+| 7 | `music` | `MUS` | **1,014** | Active (Batch 9 live) |
+| 17 | `podcasts` | `POD` | **0** | Added 2026-12-30; ready for `batch19-podcasts` |
+| 4 | `tv-series` | `TVS` | **238** | Active (Batch 5 live) |
+
+### Critical Live Schema Facts & Constraints (Avoid Past Mismatches!)
+- **`public.works`:** `(id, slug, category_id, title, original_title, sort_title, edition_code, release_year, release_date, end_year, origin_country, original_language, status, duration_or_length, rating_score, popularity_rank, tagline, synopsis, editorial_note, attributes, is_featured, is_trending, is_published, search_vector, created_at, updated_at)`
+  - There is **NO** `category`, `subtype`, or `short_description` column. Use `category_id`, `synopsis`, and `attributes` JSONB.
+- **`public.media_assets`:** `(id, storage_provider, storage_bucket, storage_path, public_url, mime_type, width_px, height_px, byte_size, sha256_hash, alt_text, credit_line, source_name, source_url, license_code, license_url, attribution_required, object_position, created_at)`
+  - Use `public_url` and `byte_size` (NOT `url` or `file_size_bytes`).
+- **`public.work_media_assets`:** `(work_id, asset_id, asset_role, is_primary, display_order)`
+  - Primary key is `(work_id, asset_id, asset_role)` — **use `ON CONFLICT (work_id, asset_id, asset_role) DO NOTHING;`**.
+  - Partial unique index `uq_work_media_assets_primary` on `(work_id, asset_role) WHERE is_primary = true`.
+- **`public.work_organizations`:** `(work_id, organization_id, role, is_primary)`
+- **`public.work_creators`:** `(work_id, creator_id, role, is_primary, billing_order)`
+- **`public.genres`:** `(id, slug, name)` · **`public.work_genres`:** `(work_id, genre_id)`
+- **`public.creators`:** `(id, slug, name, native_name, country, bio, created_at)`
+- **`public.organizations`:** `(id, slug, name, native_name, org_type, country, created_at)`
+- **`public.external_identifiers`:** `(id, provider, external_id, external_url, raw_checksum, last_synced_at, work_id, creator_id, organization_id, character_id, franchise_id, universe_id, location_id)`
+  - **CHECK `chk_ext_id_exactly_one_target`:** exactly one FK column non-null.
+  - **CHECK `external_identifiers_provider_check`:** ONLY allows `['anilist','tmdb','igdb','openlibrary','musicbrainz','wikidata','vndb','isbn','imdb','mal']`. *(Does **not** yet allow `'apple_books'`, `'apple_podcast'`, or `'steam'` — widening this CHECK constraint is optional if you want those IDs in `external_identifiers`; currently they remain safely stored inside `works.attributes` JSONB for audiobooks/podcasts.)*
+- **`public.verified_connections`:** `(id, source_work_id, target_work_id, relation_type, is_bidirectional, explanation, evidence_type, evidence_source, evidence_url, verified_at)`
+  - **CHECK `source_work_id <> target_work_id`**
+  - **CHECK `evidence_type`:** `['api_relation','wikidata_claim','editorial_citation','official_credit']`
+  - **CHECK `relation_type`:** `['adaptation_of','sequel_to','prequel_to','spinoff_of','same_universe','shared_character','documented_influence','soundtrack_for','remake_of','companion_work']`
+  - Unique on `(source_work_id, target_work_id, relation_type)` and bidirectional `(LEAST, GREATEST, relation_type) WHERE is_bidirectional = true`.
+- **`next.config.ts` image hosts:** Already allowlists `image.tmdb.org`, `s4.anilist.co`, `covers.openlibrary.org`, `coverartarchive.org`, `**.archive.org`, `is1-ssl.mzstatic.com`, `shared.fastly.steamstatic.com`, `cdn.cloudflare.steamstatic.com`, `image.api.playstation.com`, `cdn1.epicgames.com`, `images.igdb.com`, `upload.wikimedia.org`.
+
+---
+
+## 4. Completed Work History
+
+### Live Production Catalogue Milestones (Do NOT Re-Import!)
+- **Batches 1–2 (AniList Anime + Manga):** 174 published works (includes `production-i-g → production-ig` merge & `Yuuto Suzuki` typo fix).
+- **Batches 3–4 (TMDB Movies + TV):** +104 works → 278 published works, committed and deployed to Vercel.
+- **Batch 5 (TMDB TV Series):** +200 TV series (`TVS · 039`–`238`) → 478 published works, with evidence-backed verified connections (`DS9 ↔ TNG` as `same_universe`).
+- **Authentic Artwork Migration (all 478 works):** Replaced synthetic/placeholder imagery with verified authentic covers across TMDB, AniList, Open Library, Steam, PlayStation Store, IGDB, and Cover Art Archive; fixed Explore portrait cropping.
+- **Batch 6 (Open Library Books):** +50 books (`BOK · 018`–`067`) + 17-book backfill → 528 published works.
+- **Batch 7 (Video Games):** +100 games (`GME · 016`–`115`); later replaced 3 Wikimedia covers (`the-legend-of-zelda-breath-of-the-wild`, `persona-5`, `starcraft`) with IGDB/PlayStation `official-promo` covers, cutting `non-free-editorial` from `6 → 3`.
+- **Batch 8 (Books — Claude ZIP):** +25 books (`BOK · 068`–`092`).
+- **Batch 9 (Music — Master 1,000):** +1,000 albums (`MUS · 015`–`1014`) → 1,653 published works.
+- **Batch 10 (Open Library Books — 100):** +100 books (`BOK · 093`–`192`) imported, cover-linked (`e_media_links_01.sql` fixed PK conflict clause), published, anon-API-verified (`1,753` published / `0` unpublished / `192` books), and production-smoke-tested (HTTP `200`).
+  - Fixed `killers-of-the-flower-moon` to book QID `Q42309957` (never film QID `Q66316924`).
+  - **Batch 10 Editorial Polish (Live & Verified):** Updated `8/8` synopses (`BOK · 102, 103, 118, 119, 138, 140, 160, 177`), upgraded `6/6` covers to Apple Books portrait JPEGs (`BOK · 118` `750×1000`, `147` `664×1000`, `154` `659×1000`, `177` `668×1000`, `186` `667×1000`, `187` `668×1000`), and merged `vintage-books → vintage` & `faber-faber → faber-and-faber` (`4` links each, `0` dropped orgs remaining).
+
+### Tooling, UI & Git Commits
+- **`cb640f8`** — Fix Explore server-side pagination and PostgREST 1000-row limits
+- **`f43fb51`** — Allow Apple Music CDN artwork host for music catalogue expansion
+- **`a88a35f`** — Add Open Library book ingestion adapter and Batch 5-6 pipeline updates
+- **`abbff39`** — Allow historical BCE/early-CE release years for books (`scripts/ingest/validate.ts`, `scripts/ingest/openlibrary.test.ts`; `44/44` ingest tests pass)
+- **`305e29d`** — Add KROMA master rules (`AGENTS.md`), universal ingest toolkit v2 (`scripts/ingest/universal_*.ts`), UI components (`src/lib/kroma-categories.ts`, `src/components/kroma/*.tsx`), `eslint.config.mjs` (`staging/**` ignored), and `.gitignore` (`/staging/`)
+- **`280d745`** — Wire `AudioPreviewPlayer` (editorial + dark variants) & RSS link onto `/media/[slug]`, add `audiobooks`/`podcasts` to `ALL_CATEGORIES` + `MediaItem` + `CategoryIcon`, fix `/works/` → `/media/` links and replace `<img>` with `next/image` in `KromaWorkCard`, expand `CrossMediaGraph` to all 10 live relation types, fix live-schema SQL builder (`origin_country` ISO-2, CHECK-allowed `external_identifiers`, `media_assets.credit_line`, `end_year`/positive-int guards, `research_id` collision recovery, slug/SHA-256 dedup), and add Open Library work/editions numeric cover ID resolver to `universal_artwork_verifier.ts`.
+  - **Checks on `280d745`:** `tsc --noEmit`: `0` errors · `npm.cmd run lint`: `0` errors, **`0` warnings** · `npm.cmd run test:ingest`: `44/44` pass · `npm.cmd run build`: `55/55` routes clean
+  - **Deployment:** Pushed to `origin/main` (`cb640f8..280d745`). Vercel production deployment `dpl_EZsttY1EroHRUgJfkiczMnAbiydR` is **READY** (`/` 200, `/explore` 200, `/media/arrival` 200, `/media/severance` 200, `/api/works?slugs=arrival,severance` 2 records).
+
+---
+
+## 5. Staged & Audited Batches Ready on Disk (NOT Yet Imported!)
+
+All SQL files live under `scripts/ingest/output/<batch>/` (gitignored), strictly unpublished (`is_published = FALSE, is_featured = FALSE, is_trending = FALSE`), FK-ordered, `ON CONFLICT ... DO NOTHING`, and split into `<1.4 MB` chunks.
+
+| Batch | Cat | Works | INSERTs | Ext IDs | Orgs | SQL Bytes | Chunks | Artwork Verified | Exact Master SQL Path |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| `batch11-movies` | `movies` | **1,000** | 12,564 | 3,000 | 931 | 3,461,719 | 3 | 1,000/1,000 (`image.tmdb.org`) | `scripts/ingest/output/batch11-movies/batch11-movies-staged.sql` |
+| `batch12-tv-series` | `tv-series` | **987** | 10,893 | 2,961 | 931 | 3,126,853 | 3 | 987/992 (`image.tmdb.org`) | `scripts/ingest/output/batch12-tv-series/batch12-tv-series-staged.sql` |
+| `batch13-video-games` | `video-games` | **972** | 9,040 | 1,944 | 709 | 2,952,052 | 3 | 972/997 (`shared.fastly.steamstatic.com`) | `scripts/ingest/output/batch13-video-games/batch13-video-games-staged.sql` |
+| `batch14-manga` | `manga` | **994** | 9,226 | 1,988 | 613 | 2,872,356 | 3 | 994/996 (`s4.anilist.co` 993, `mzstatic` 1) | `scripts/ingest/output/batch14-manga/batch14-manga-staged.sql` |
+| `batch15-anime` | `anime` | **999** | 9,334 | 1,998 | 771 | 2,986,050 | 3 | 999/999 (`s4.anilist.co`) | `scripts/ingest/output/batch15-anime/batch15-anime-staged.sql` |
+| `batch16-comics` | `comics` | **600** | 5,201 | 24 | 600 | 1,982,114 | 2 | 600/600 (`mzstatic` 593, `openlibrary` 7) | `scripts/ingest/output/batch16-comics/batch16-comics-staged.sql` |
+| `batch17-audiobooks` | `audiobooks` | **1,000** | 7,069 | 0 | 998 | 3,445,299 | 3 | 1,000/1,000 (`is1-ssl.mzstatic.com`) | `scripts/ingest/output/batch17-audiobooks/batch17-audiobooks-staged.sql` |
+| `batch18-books` | `books` | **750** | 6,964 | 1,500 | 315 | 2,108,052 | 2 | 750/996 (`covers.openlibrary.org` 736, `mzstatic` 14) | `scripts/ingest/output/batch18-books/batch18-books-staged.sql` |
+| `batch19-podcasts` | `podcasts` | **1,000** | 7,177 | 0 | 0 | 2,948,811 | 3 | 1,000/1,000 (`is1-ssl.mzstatic.com`) | `scripts/ingest/output/batch19-podcasts/batch19-podcasts-staged.sql` |
+| **Total Staged** | **9 cats** | **8,302** | **77,468** | **13,415** | **5,868** | **24,883,306** | **25** | **8,302 unique SHA-256** | **Live `1,753` + Staged `8,302` = `10,055` works** |
+
+### Verified Cross-Media Connections v3 (Ready to Run After Batch Imports)
+- **Path:** `staging/gemini-handoff/v3_fixes/batch-cross-media-connections-v3-staged.sql` (`429,212` B)
+- **Report:** `staging/gemini-handoff/v3_fixes/connections-v3-report.md` (`2,113` B)
+- **Contents:** **785** schema-aligned edges (`sequel_to`: `446`, `adaptation_of`: `325`, `same_universe`: `14`; `wikidata_claim`: `722`, `editorial_citation`: `63`). Filtered out `213` noisy discography/composer/filmography edges from v2. Safe & idempotent (`ON CONFLICT DO NOTHING`, links only slugs present in `public.works`).
+
+### Partial Remainder (`batch18-books` — 246 Missing Covers for Gemini)
+- `750/996` deduped books now have verified HTTP-200 covers (`736` Open Library numeric cover IDs via `/works/OL...W.json` + `/editions.json`, `14` Apple Books) and passed **13/13** SQL audit checks (`6,964` INSERTs, `2` chunks).
+- Remaining **`246`** books without covers are exported to `reports/batch18-books-missing-covers.json` — ready to send to Gemini for Apple Books `is1-ssl.mzstatic.com` cover enrichment.
+
+### Exclusions / Notes from Live Dedup
+- `batch11-movies`: `0` dupes, `30` cross-category slugs renamed to `*-film`.
+- `batch12-tv-series`: `5` live IMDb dupes (`house-m-d`, `daredevil`, `moon-lovers-scarlet-heart-ryeo`, `the-punisher`, `el-internado`), `3` intra-batch dupes (`the-killing-tv`, `mission-impossible-tv`, `dracula-tv`), `5` failed covers (`sherlock-holmes-tv`, `mighty-morphin-power-rangers`, `power-rangers-mystic-force`, `weakest-link`, `power-rangers-s-p-d`), `35` cross-category slugs renamed to `*-tv`.
+- `batch13-video-games`: `3` dupes, `25` failed covers, `8` renamed.
+- `batch14-manga`: `4` dupes, `2` failed covers, `9` renamed.
+- `batch15-anime`: `1` dupe, `0` failed covers, `16` renamed.
+- `batch16-comics` (v3): replaced broken `09_comics_1000` (927 null covers + character stubs like `Hulk`) with `staging/gemini-handoff/v3_fixes/comics-curated-verified.json` (`600/600` verified, zero stubs, `8` renamed).
+
+### Uncommitted Local Working Tree
+- `?? PROJECT_STATE.md` (updated & being committed)
+- `?? reports/` (artwork verification & missing-covers reports — do NOT commit)
+- `?? scripts/artwork/output/` (do NOT commit)
+
+### Key Downloaded Archive Locations (Reference)
+- `staging/gemini-handoff/` — extracted from `kroma-antigravity-all-in-one-handoff.zip` (all 13 numbered packs)
+- `staging/gemini-handoff/02_03_v2/` — extracted from `kroma-toolkit-ui-v2.zip` (already installed into `scripts/ingest/` and `src/`)
+- `staging/gemini-handoff/v3_fixes/` — extracted from `kroma-comics-and-connections-v3.zip` (`batch-cross-media-connections-v3-staged.sql`, `comics-curated-verified.json`, `connections-v3-report.md`)
+- Note: `scripts/ingest/output/openlibrary-books-batch10-media-assets-staged.sql` conflict clause was also fixed (`(work_id, asset_id, asset_role)`).
+
+---
+
+## 6. Known Issues, Errors Encountered & Resolutions
+
+1. **`work_media_assets` ON CONFLICT error (`42P10`):** PK is `(work_id, asset_id, asset_role)`. Fixed in both `e_media_links_01.sql`, `openlibrary-books-batch10-media-assets-staged.sql`, and `universal_batch_sql_builder.ts`.
+2. **`external_identifiers_provider_check`:** Live DB rejects providers outside `['anilist','tmdb','igdb','openlibrary','musicbrainz','wikidata','vndb','isbn','imdb','mal']`. `universal_batch_sql_builder.ts` now maps/drops unsupported providers cleanly, which is why `batch13`–`15` dropped `steam`/`ann` and `batch16`/`17`/`19` emit `24`/`0`/`0` `external_identifiers`. Optional: widen CHECK constraint to add `'apple_books'`, `'apple_podcast'`, `'steam'` if desired.
+3. **`batch18-books` artwork 404s (mostly resolved):** Added Open Library `/works/OL...W.json` + `/editions.json` numeric cover ID resolver; resolved **750/996** covers (`736` Open Library + `14` Apple Books, 13/13 audited). Remaining **246** exported to `reports/batch18-books-missing-covers.json` for Gemini enrichment.
+4. **Placeholder synopses in `04_movies_1000` (check `05`–`09` too):** Some Gemini JSON records had short stub synopses like `"2005 film directed by James McTeigue."` Worth a post-import TMDB/AniList enrichment pass if desired.
+5. **Minor ESLint warning (RESOLVED in `280d745`):** `KromaWorkCard.tsx` now uses `next/image` (`0` errors, `0` warnings).
+6. **3 remaining `non-free-editorial` covers (Batch 7 games):** `castlevania-symphony-of-the-night`, `silent-hill-2`, `super-metroid`.
+7. **Music Batch 9 follow-ups (VERIFIED CLEAN 2026-12-30):** `Billie Eilish` & `ENHYPEN` spelled correctly; `not on label` absent; 5 unambiguous soundtrack credits already applied; remaining 26 music works without creators are true Various Artists compilations.
+8. **`AudioPreviewPlayer` wired onto `/media/[slug]` (shipped in `280d745`).** `CategoryDiscoveryBar`, `CrossMediaGraph`, and `KromaWorkCard` are route-fixed (`/media/`), lint-clean, and ready to integrate into Explore/detail views when desired.
+9. **Main execution blocker — bulk SQL import:** The 25 staged SQL chunks total **`24.88 MB`**. Passing them inline through `supabase_mcp/execute_sql` tool arguments would burn millions of LLM output tokens. **Do NOT pipe multi-MB SQL through MCP tool arguments.**
+
+---
+
+## 7. Recommended Next Steps (Priority Order)
+
+1. **Import all 8,302 staged works + 785 verified connections (zero LLM tokens):**
+   - **Option A (preferred):** User adds `DATABASE_URL` (Supabase direct Postgres URI) to `.env.local`. Then install/use `pg` (or `psql`) via one tiny local Node runner that executes all `25` chunks in order (`batch11` → `batch19`), runs `staging/gemini-handoff/v3_fixes/batch-cross-media-connections-v3-staged.sql`, publishes each batch with guarded `ROW_COUNT` transactions, and verifies live counts (**`10,055` works**!).
+   - **Option B:** Paste/upload the chunk files directly into Supabase Dashboard → SQL Editor.
+2. **Delegate the remaining 246 `batch18-books` covers (`reports/batch18-books-missing-covers.json`) to Gemini** for Apple Books `is1-ssl.mzstatic.com` cover URLs, verify locally, rebuild/import (takes KROMA to **`10,301` works**!).
+3. **Optional migration:** Widen `external_identifiers_provider_check` to include `'apple_books'`, `'apple_podcast'`, and `'steam'` and backfill those IDs from `works.attributes` / staged JSONs.
+4. **Optional Explore/Dossier UI enhancements:** Integrate `CategoryDiscoveryBar` / `CrossMediaGraph` if desired once the 9 new batches are live.
+5. **Data quality follow-ups:** Replace remaining `3` `non-free-editorial` game covers and enrich stub synopses across Movies/TV/Comics via TMDB/API.

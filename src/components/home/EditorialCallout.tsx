@@ -23,7 +23,7 @@ export function EditorialCallout({ totalWorksCount }: EditorialCalloutProps) {
           </div>
           <h2 className="font-display text-5xl leading-[0.94] tracking-[-0.025em] text-[#121110] sm:text-6xl lg:text-[74px]">
             {hasCount
-              ? `Browse all ${totalWorksCount} works through `
+              ? `Browse all ${totalWorksCount.toLocaleString("en-US")} works through `
               : "Browse the archive through "}
             <em className="text-[#153EE8]">three</em> archival lenses
           </h2>

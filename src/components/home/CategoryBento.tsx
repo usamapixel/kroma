@@ -6,7 +6,23 @@ import { ArrowUpRight } from "lucide-react";
 import type { CategoryMeta, MediaCategory, MediaItem } from "@/types/media";
 import { MediaArtwork } from "@/components/media/MediaArtwork";
 
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
+const ROMAN = [
+  "I",
+  "II",
+  "III",
+  "IV",
+  "V",
+  "VI",
+  "VII",
+  "VIII",
+  "IX",
+  "X",
+  "XI",
+  "XII",
+  "XIII",
+  "XIV",
+  "XV",
+];
 
 const NUMBER_WORDS: Record<number, string> = {
   1: "one",
@@ -92,7 +108,7 @@ export function CategoryBento({
                 Specimen {ROMAN[activeIdx] ?? activeIdx + 1} / {ROMAN[categories.length - 1] ?? categories.length}
               </span>
               <span className="tabular-index text-[#6F6A60]">
-                {categoryCounts[activeCategory.id] ?? 0} Works
+                {(categoryCounts[activeCategory.id] ?? 0).toLocaleString("en-US")} Works
               </span>
             </div>
 
@@ -167,7 +183,7 @@ export function CategoryBento({
 
                 <div className="flex shrink-0 items-center gap-3">
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#6F6A60] tabular-index">
-                    {categoryCounts[category.id] ?? 0}
+                    {(categoryCounts[category.id] ?? 0).toLocaleString("en-US")}
                   </span>
                   <ArrowUpRight
                     className={`h-5 w-5 transition duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${

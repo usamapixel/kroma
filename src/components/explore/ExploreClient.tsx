@@ -294,7 +294,7 @@ export function ExploreClient({
     <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10">
       {/* Experimental Archive Masthead */}
       <div className="mb-10 grid gap-6 border-b-2 border-[#121110] pb-8 lg:grid-cols-12 lg:items-end">
-        <div className="min-w-0 lg:col-span-8">
+        <div className="min-w-0 lg:col-span-7">
           <div className="mb-3 flex flex-wrap items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.22em]">
             <span className="bg-[#D6E23B] px-2 py-0.5 font-bold text-[#121110]">
               Digital Archive
@@ -317,29 +317,29 @@ export function ExploreClient({
         </div>
 
         {/* Stark holdings counter box */}
-        <div className="min-w-0 grid grid-cols-3 border-[1.5px] border-[#121110] bg-[#FAF7F0] lg:col-span-4">
-          <div className="border-r border-[#121110]/20 p-3.5">
+        <div className="min-w-0 grid grid-cols-3 border-[1.5px] border-[#121110] bg-[#FAF7F0] lg:col-span-5">
+          <div className="min-w-0 border-r border-[#121110]/20 p-3 sm:p-3.5">
             <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#6F6A60]">
               Indexed
             </p>
-            <p className="mt-1 font-avant text-2xl font-extrabold tabular-index text-[#121110]">
-              {totalIndexed}
+            <p className="mt-1 font-avant text-lg font-extrabold tabular-index text-[#121110] sm:text-xl xl:text-2xl">
+              {totalIndexed.toLocaleString("en-US")}
             </p>
           </div>
-          <div className="border-r border-[#121110]/20 p-3.5">
+          <div className="min-w-0 border-r border-[#121110]/20 p-3 sm:p-3.5">
             <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#6F6A60]">
               Matched
             </p>
-            <p className="mt-1 font-avant text-2xl font-extrabold tabular-index text-[#153EE8]">
-              {shownCount}
+            <p className="mt-1 font-avant text-lg font-extrabold tabular-index text-[#153EE8] sm:text-xl xl:text-2xl">
+              {shownCount.toLocaleString("en-US")}
             </p>
           </div>
-          <div className="p-3.5">
+          <div className="min-w-0 p-3 sm:p-3.5">
             <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#6F6A60]">
               Saved
             </p>
-            <p className="mt-1 font-avant text-2xl font-extrabold tabular-index text-[#BA2B13]">
-              {savedSlugs.length}
+            <p className="mt-1 font-avant text-lg font-extrabold tabular-index text-[#BA2B13] sm:text-xl xl:text-2xl">
+              {savedSlugs.length.toLocaleString("en-US")}
             </p>
           </div>
         </div>
@@ -350,20 +350,20 @@ export function ExploreClient({
         <button
           type="button"
           onClick={() => updateParams({ category: null, genre: null, page: 1 })}
-          className={`flex shrink-0 flex-col items-start border-r border-[#121110]/20 px-4 py-2.5 text-left transition ${
+          className={`flex shrink-0 flex-col items-start whitespace-nowrap border-r border-[#121110]/20 px-2.5 py-2.5 text-left transition xl:px-3 ${
             activeCategory === "all"
               ? "bg-[#153EE8] text-[#FAF7F0]"
               : "bg-[#FAF7F0] text-[#121110] hover:bg-[#E7DFD0]"
           }`}
         >
           <span
-            className={`font-mono text-[9px] uppercase tracking-[0.18em] ${
+            className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
               activeCategory === "all" ? "text-[#E1E7FF]" : "text-[#544F46]"
             }`}
           >
-            ALL · {totalIndexed}
+            ALL · {totalIndexed.toLocaleString("en-US")}
           </span>
-          <span className="mt-0.5 font-display text-lg leading-none">
+          <span className="mt-0.5 font-display text-base leading-none xl:text-[17px]">
             All Media
           </span>
         </button>
@@ -375,20 +375,20 @@ export function ExploreClient({
               key={cat.id}
               type="button"
               onClick={() => updateParams({ category: cat.id, genre: null, page: 1 })}
-              className={`flex shrink-0 flex-col items-start border-r border-[#121110]/20 px-4 py-2.5 text-left transition ${
+              className={`flex shrink-0 flex-col items-start whitespace-nowrap border-r border-[#121110]/20 px-2.5 py-2.5 text-left transition xl:px-3 ${
                 isActive
                   ? "bg-[#153EE8] text-[#FAF7F0]"
                   : "bg-[#FAF7F0] text-[#121110] hover:bg-[#E7DFD0]"
               }`}
             >
               <span
-                className={`font-mono text-[9px] uppercase tracking-[0.18em] ${
+                className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
                   isActive ? "text-[#E1E7FF]" : "text-[#544F46]"
                 }`}
               >
-                {cat.shortLabel} · {categoryCounts[cat.id] ?? 0}
+                {cat.shortLabel} · {(categoryCounts[cat.id] ?? 0).toLocaleString("en-US")}
               </span>
-              <span className="mt-0.5 font-display text-lg leading-none">
+              <span className="mt-0.5 font-display text-base leading-none xl:text-[17px]">
                 {cat.pluralLabel}
               </span>
             </button>
@@ -398,21 +398,21 @@ export function ExploreClient({
         <button
           type="button"
           onClick={() => updateParams({ category: "saved", genre: null, page: 1 })}
-          className={`flex shrink-0 flex-col items-start px-4 py-2.5 text-left transition ${
+          className={`flex shrink-0 flex-col items-start whitespace-nowrap px-2.5 py-2.5 text-left transition xl:px-3 ${
             activeCategory === "saved"
               ? "bg-[#BA2B13] text-[#FAF7F0]"
               : "bg-[#FAF7F0] text-[#BA2B13] hover:bg-[#E7DFD0]"
           }`}
         >
-          <span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.18em]">
+          <span className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.14em]">
             <Bookmark
               className={`h-2.5 w-2.5 ${
                 activeCategory === "saved" ? "fill-[#FAF7F0]" : ""
               }`}
             />
-            SAV · {savedSlugs.length}
+            SAV · {savedSlugs.length.toLocaleString("en-US")}
           </span>
-          <span className="mt-0.5 font-display text-lg leading-none">Saved</span>
+          <span className="mt-0.5 font-display text-base leading-none xl:text-[17px]">Saved</span>
         </button>
       </div>
 
@@ -632,7 +632,9 @@ export function ExploreClient({
                             {item.title}
                           </Link>
                           <p className="mt-1 text-xs text-[#544F46]">
-                            {item.creator} · {item.durationOrLength}
+                            {item.durationOrLength
+                              ? `${item.creator} · ${item.durationOrLength}`
+                              : item.creator}
                           </p>
                         </td>
                         <td className="py-3.5 pr-4">
@@ -646,10 +648,10 @@ export function ExploreClient({
                           {item.genres.slice(0, 2).join(", ")}
                         </td>
                         <td className="py-3.5 pr-4 text-right font-mono text-xs tabular-index text-[#3D3A34]">
-                          {item.year}
+                          {item.year > 0 ? item.year : "—"}
                         </td>
                         <td className="py-3.5 pr-4 text-right font-mono text-xs font-semibold tabular-index text-[#121110]">
-                          {item.rating.toFixed(1)}
+                          {item.rating > 0 ? item.rating.toFixed(1) : "—"}
                         </td>
                         <td className="py-3.5 text-right">
                           <SaveButton
@@ -675,11 +677,11 @@ export function ExploreClient({
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#544F46]">
                 Showing{" "}
                 <span className="font-semibold text-[#121110] tabular-index">
-                  {rangeStart}–{rangeEnd}
+                  {rangeStart.toLocaleString("en-US")}–{rangeEnd.toLocaleString("en-US")}
                 </span>{" "}
                 of{" "}
                 <span className="font-semibold text-[#121110] tabular-index">
-                  {shownCount}
+                  {shownCount.toLocaleString("en-US")}
                 </span>
               </p>
 

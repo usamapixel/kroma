@@ -927,6 +927,16 @@ export async function insertAndPublishBatch(
         `[BATCH] ${opts.chunkLabel}: COMMITTED inserted=${insertedItems.length} published=${published}`
       );
       await client.end().catch(() => {});
+      if (published > 0) {
+        try {
+          await refreshCatalogueStats();
+        } catch (refreshErr) {
+          console.warn(
+            `[STATS] Non-fatal refresh warning after ${opts.chunkLabel}:`,
+            refreshErr instanceof Error ? refreshErr.message : String(refreshErr)
+          );
+        }
+      }
       await checkDbSizeGuard(`post-${opts.chunkLabel}`);
       return { inserted: insertedItems.length, published };
     } catch (err) {
@@ -946,4 +956,11 @@ export async function insertAndPublishBatch(
     }
   }
   throw lastErr;
+}
+
+export async function refreshCatalogueStats(): Promise<void> {
+  await withFreshDbClient(async (client) => {
+    await client.query(`SELECT public.refresh_catalogue_stats()`);
+    console.log(`[STATS] Refreshed category_stats & category_genre_stats`);
+  });
 }

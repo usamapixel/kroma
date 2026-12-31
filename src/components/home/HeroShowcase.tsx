@@ -39,7 +39,7 @@ export function HeroShowcase({ items, totalWorksCount }: HeroShowcaseProps) {
 
           <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.2em]">
             <Badge variant="chartreuse">
-              {totalWorksCount ?? items.length} Works Indexed
+              {(totalWorksCount ?? items.length).toLocaleString("en-US")} Works Indexed
             </Badge>
             <span className="text-[#6F6A60]">{"//"}</span>
             <span className="tabular-index text-[#121110]">
@@ -105,8 +105,16 @@ export function HeroShowcase({ items, totalWorksCount }: HeroShowcaseProps) {
                     {category.label}
                   </Badge>
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#6F6A60] tabular-index">
-                    {active.artwork.editionCode} · {active.year} · Score{" "}
-                    <strong className="text-[#121110]">{active.rating.toFixed(1)}</strong>
+                    {active.artwork.editionCode}
+                    {active.year > 0 ? ` · ${active.year}` : ""}
+                    {active.rating > 0 ? (
+                      <>
+                        {" · Score "}
+                        <strong className="text-[#121110]">
+                          {active.rating.toFixed(1)}
+                        </strong>
+                      </>
+                    ) : null}
                   </span>
                 </div>
 
@@ -120,9 +128,11 @@ export function HeroShowcase({ items, totalWorksCount }: HeroShowcaseProps) {
                   </p>
                 ) : null}
 
-                <p className="mt-5 border-l-2 border-[#BA2B13] pl-4 font-display text-2xl italic leading-[1.18] text-[#3D3A34]">
-                  “{active.tagline}”
-                </p>
+                {active.tagline.trim() ? (
+                  <p className="mt-5 border-l-2 border-[#BA2B13] pl-4 font-display text-2xl italic leading-[1.18] text-[#3D3A34]">
+                    “{active.tagline.trim()}”
+                  </p>
+                ) : null}
 
                 <p className="mt-4 text-sm leading-[1.68] text-[#3D3A34]">
                   {active.synopsis}
@@ -132,8 +142,12 @@ export function HeroShowcase({ items, totalWorksCount }: HeroShowcaseProps) {
                   <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#544F46]">
                     <span className="text-[#6F6A60]">{active.creatorRole}: </span>
                     <span className="font-semibold text-[#121110]">{active.creator}</span>
-                    <span className="mx-2 text-[#121110]/25">/</span>
-                    <span>{active.durationOrLength}</span>
+                    {active.durationOrLength.trim() ? (
+                      <>
+                        <span className="mx-2 text-[#121110]/25">/</span>
+                        <span>{active.durationOrLength.trim()}</span>
+                      </>
+                    ) : null}
                   </div>
                 </div>
 

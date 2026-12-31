@@ -27,7 +27,7 @@ interface PageProps {
 
 const PLACEHOLDER_SLUG = "__placeholder__";
 
-const MAX_PRERENDERED_SLUGS = 48;
+const MAX_PRERENDERED_SLUGS = 8;
 
 export async function generateStaticParams() {
   const slugs = await getMediaRepository().getPublishedSlugs(MAX_PRERENDERED_SLUGS);
@@ -117,6 +117,14 @@ async function MediaDetailContent({ params }: PageProps) {
     )
     .slice(0, 4);
   const category = getCategoryPresentation(item.category, categoryList);
+  const hasRating = item.rating > 0;
+  const hasYear = item.year > 0;
+  const durationText = item.durationOrLength.trim();
+  const headerMeta = [hasYear ? String(item.year) : null, durationText || null]
+    .filter(Boolean)
+    .join(" // ");
+  const taglineText = item.tagline.trim();
+  const editorialNoteText = item.editorialNote.trim();
 
   return (
     <div>
@@ -148,9 +156,11 @@ async function MediaDetailContent({ params }: PageProps) {
                 {category.label}
               </Badge>
               <Badge variant="outline">{item.status}</Badge>
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#6F6A60] tabular-index">
-                {item.year} {"//"} {item.durationOrLength}
-              </span>
+              {headerMeta ? (
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#6F6A60] tabular-index">
+                  {headerMeta}
+                </span>
+              ) : null}
             </div>
 
             <h1 className="font-display text-[52px] leading-[0.9] tracking-[-0.03em] text-[#121110] sm:text-7xl lg:text-[90px]">
@@ -171,12 +181,21 @@ async function MediaDetailContent({ params }: PageProps) {
                 <span>Archive Score</span>
                 <span className="h-2 w-2 rounded-full bg-[#BA2B13]" />
               </div>
-              <p className="mt-2 font-avant text-5xl font-extrabold leading-none tracking-tight text-[#121110] tabular-index">
-                {item.rating.toFixed(1)}
-                <span className="ml-1 font-mono text-xs font-normal text-[#6F6A60]">
-                  /10
-                </span>
-              </p>
+              {hasRating ? (
+                <p className="mt-2 font-avant text-5xl font-extrabold leading-none tracking-tight text-[#121110] tabular-index">
+                  {item.rating.toFixed(1)}
+                  <span className="ml-1 font-mono text-xs font-normal text-[#6F6A60]">
+                    /10
+                  </span>
+                </p>
+              ) : (
+                <p className="mt-2 font-avant text-4xl font-extrabold leading-none tracking-tight text-[#121110]">
+                  NR
+                  <span className="ml-1.5 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-[#6F6A60]">
+                    Unrated
+                  </span>
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -261,19 +280,23 @@ async function MediaDetailContent({ params }: PageProps) {
           {/* Right editorial narrative */}
           <div className="lg:col-span-7">
             {/* Pull-quote anchored by giant vermilion glyph */}
-            <div className="flex items-start gap-4">
-              <span
-                aria-hidden="true"
-                className="font-display text-8xl leading-[0.6] text-[#BA2B13] select-none"
-              >
-                “
-              </span>
-              <p className="font-display text-3xl italic leading-[1.15] text-[#121110] sm:text-4xl">
-                {item.tagline}
-              </p>
-            </div>
+            {taglineText ? (
+              <div className="flex items-start gap-4">
+                <span
+                  aria-hidden="true"
+                  className="font-display text-8xl leading-[0.6] text-[#BA2B13] select-none"
+                >
+                  “
+                </span>
+                <p className="font-display text-3xl italic leading-[1.15] text-[#121110] sm:text-4xl">
+                  {taglineText}
+                </p>
+              </div>
+            ) : null}
 
-            <p className="mt-8 max-w-2xl text-base leading-[1.8] text-[#2D2B26] sm:text-[17px]">
+            <p
+              className={`${taglineText ? "mt-8" : "mt-0"} max-w-2xl text-base leading-[1.8] text-[#2D2B26] sm:text-[17px]`}
+            >
               {item.synopsis}
             </p>
 
@@ -292,7 +315,7 @@ async function MediaDetailContent({ params }: PageProps) {
                   Release Year
                 </dt>
                 <dd className="mt-1.5 font-mono text-sm tabular-index text-[#121110]">
-                  {item.year}
+                  {hasYear ? item.year : "—"}
                 </dd>
               </div>
               <div className="col-span-2 py-5 sm:col-span-1 sm:pl-4">
@@ -300,25 +323,27 @@ async function MediaDetailContent({ params }: PageProps) {
                   Format / Length
                 </dt>
                 <dd className="mt-1.5 font-mono text-sm text-[#121110]">
-                  {item.durationOrLength}
+                  {durationText || "—"}
                 </dd>
               </div>
             </dl>
 
             {/* High-contrast Cobalt Critical Note */}
-            <div className="mt-10 border-[1.5px] border-[#121110] bg-[#153EE8] p-7 text-[#FAF7F0] sm:p-9">
-              <div className="mb-3 flex items-center gap-3">
-                <span className="bg-[#D6E23B] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#121110]">
-                  Critical Note
-                </span>
-                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#E1E7FF]">
-                  KROMA Editorial Desk
-                </span>
+            {editorialNoteText ? (
+              <div className="mt-10 border-[1.5px] border-[#121110] bg-[#153EE8] p-7 text-[#FAF7F0] sm:p-9">
+                <div className="mb-3 flex items-center gap-3">
+                  <span className="bg-[#D6E23B] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#121110]">
+                    Critical Note
+                  </span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#E1E7FF]">
+                    KROMA Editorial Desk
+                  </span>
+                </div>
+                <p className="font-display text-2xl leading-[1.26] text-[#FAF7F0] sm:text-3xl">
+                  {editorialNoteText}
+                </p>
               </div>
-              <p className="font-display text-2xl leading-[1.26] text-[#FAF7F0] sm:text-3xl">
-                {item.editorialNote}
-              </p>
-            </div>
+            ) : null}
 
             {/* Classifications & mood tags */}
             <div className="mt-10">

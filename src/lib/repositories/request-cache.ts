@@ -85,7 +85,7 @@ export async function getCachedWorkPageData(slug: string) {
   "use cache";
   cacheLife("hours");
   const repo = getMediaRepository();
-  const detail = await repo.getWorkDetailBySlug(slug);
+  const detail = await getCachedWorkDetailBySlug(slug);
   if (!detail) return null;
   const [sharedEntityWorks, relatedCandidates] = await Promise.all([
     repo.getSharedEntityWorks(detail, 8),

@@ -24,6 +24,11 @@ export function MediaCard({
   sizes,
 }: MediaCardProps) {
   const category = getCategoryPresentation(item.category);
+  const hasRating = item.rating > 0;
+  const hasYear = item.year > 0;
+  const taglineText = item.tagline.trim();
+  const featureBody = item.editorialNote.trim() || item.synopsis.trim();
+  const cardExcerpt = taglineText || item.synopsis.trim();
 
   if (variant === "compact") {
     return (
@@ -38,7 +43,7 @@ export function MediaCard({
           <div className="mb-0.5 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em]">
             <span className={category.accentClass}>{category.shortLabel}</span>
             <span className="text-[#6F6A60]">{"//"}</span>
-            <span className="tabular-index text-[#6F6A60]">{item.year}</span>
+            <span className="tabular-index text-[#6F6A60]">{hasYear ? item.year : "—"}</span>
           </div>
           <h3 className="truncate font-display text-xl leading-tight text-[#121110] transition group-hover:text-[#153EE8]">
             {item.title}
@@ -46,7 +51,7 @@ export function MediaCard({
           <p className="truncate text-xs text-[#544F46]">{item.creator}</p>
         </div>
         <div className="shrink-0 pr-1 text-right font-mono text-xs font-semibold tabular-index text-[#121110]">
-          {item.rating.toFixed(1)}
+          {hasRating ? item.rating.toFixed(1) : "—"}
         </div>
       </Link>
     );
@@ -74,7 +79,7 @@ export function MediaCard({
         <Link href={`/media/${item.slug}`} className="mt-3 block">
           <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[#6F6A60]">
             <span className={category.accentClass}>{category.shortLabel}</span>
-            <span className="tabular-index">{item.year}</span>
+            <span className="tabular-index">{hasYear ? item.year : "—"}</span>
           </div>
           <h3 className="mt-1 truncate font-display text-xl leading-tight text-[#121110] transition-colors group-hover:text-[#153EE8]">
             {item.title}
@@ -119,30 +124,38 @@ export function MediaCard({
               </h3>
             </Link>
 
-            <div className="mt-4 flex items-start gap-2.5">
-              <span
-                aria-hidden="true"
-                className="font-display text-4xl leading-[0.7] text-[#BA2B13]"
-              >
-                “
-              </span>
-              <p className="font-display text-xl italic leading-snug text-[#3D3A34] sm:text-2xl">
-                {item.tagline}
-              </p>
-            </div>
+            {taglineText ? (
+              <div className="mt-4 flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="font-display text-4xl leading-[0.7] text-[#BA2B13]"
+                >
+                  “
+                </span>
+                <p className="font-display text-xl italic leading-snug text-[#3D3A34] sm:text-2xl">
+                  {taglineText}
+                </p>
+              </div>
+            ) : null}
 
-            <p className="mt-4 text-sm leading-relaxed text-[#544F46]">
-              {item.editorialNote}
-            </p>
+            {featureBody ? (
+              <p className="mt-4 text-sm leading-relaxed text-[#544F46]">
+                {featureBody}
+              </p>
+            ) : null}
           </div>
 
           <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#121110]/20 pt-4">
             <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#3D3A34]">
               <span>{item.creator}</span>
-              <span className="mx-1.5 text-[#121110]/30">{"//"}</span>
-              <span className="tabular-index text-[#BA2B13] font-semibold">
-                {item.rating.toFixed(1)}
-              </span>
+              {hasRating ? (
+                <>
+                  <span className="mx-1.5 text-[#121110]/30">{"//"}</span>
+                  <span className="tabular-index text-[#BA2B13] font-semibold">
+                    {item.rating.toFixed(1)}
+                  </span>
+                </>
+              ) : null}
             </div>
 
             <div className="flex items-center gap-4">
@@ -197,20 +210,26 @@ export function MediaCard({
             {item.title}
           </h3>
 
-          <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#544F46]">
-            {item.tagline}
-          </p>
+          {cardExcerpt ? (
+            <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#544F46]">
+              {cardExcerpt}
+            </p>
+          ) : null}
         </Link>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#121110]/20 pt-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#544F46]">
         <span className="truncate">{item.creator}</span>
         <div className="flex shrink-0 items-center gap-2 tabular-index">
-          <span>{item.year}</span>
-          <span className="text-[#121110]/30">/</span>
-          <span className="font-semibold text-[#121110]">
-            {item.rating.toFixed(1)}
-          </span>
+          <span>{hasYear ? item.year : "—"}</span>
+          {hasRating ? (
+            <>
+              <span className="text-[#121110]/30">/</span>
+              <span className="font-semibold text-[#121110]">
+                {item.rating.toFixed(1)}
+              </span>
+            </>
+          ) : null}
         </div>
       </div>
     </article>

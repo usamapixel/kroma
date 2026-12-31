@@ -1,6 +1,6 @@
 # KROMA — Master Project State & IDE Handover
 
-> **Last Verified:** 2026-12-31 (verified directly against live Supabase `mvfudmofuipntkdowvuv` — **10,284 published works across 10 active categories** — and production Vercel)
+> **Last Verified:** 2026-12-31 (verified directly against live Supabase `mvfudmofuipntkdowvuv` — **`71,168` published works across 10 active categories**, **`10,204` verified cross-media connections**, **`297 MB`** DB size — and production Vercel)
 > **Purpose:** Complete context handover so any fresh Antigravity IDE chat inside `C:\Users\musam\.gemini\antigravity\scratch\kroma` can resume immediately without re-reading prior history.
 > **Starter Prompt for New Chat:** `Continue KROMA from AGENTS.md and PROJECT_STATE.md`
 
@@ -57,32 +57,33 @@ Project `kroma` (`mvfudmofuipntkdowvuv`):
 
 | Table / Metric | Live Count |
 |---|---:|
-| `public.works` (total / published / unpublished) | **10,284 / 10,284 / 0** |
-| `public.media_assets` | **10,270** (`0` orphans, `0` works without primary cover; 14 shared Apple Books URLs deduped cleanly) |
-| `public.work_media_assets` | **10,284** |
+| `public.works` (total / published / unpublished) | **71,168 / 71,168 / 0** |
+| `public.media_assets` | **71,154** (`0` orphans, `0` works without primary cover, `0` duplicate SHA-256; 14 legacy shared Apple Books URLs) |
+| `public.work_media_assets` | **71,168** |
 | `non-free-editorial` covers remaining | **0** (final 3 Batch 7 game covers replaced with official IGDB `t_cover_big_2x` artwork on 2026-12-31) |
-| `public.verified_connections` | **886** (`+654` from initial v3 + `+59` from Batch 18 remainder v3 re-run; `0` self-loops) |
+| `public.verified_connections` | **10,204** (`+9,318` auto-linked from AniList GraphQL during 70K expansion; `0` self-loops) |
 | `public.ai_connections` | **16** (unchanged) |
-| `public.external_identifiers` | **18,703** (`+13,404` Batches 11–19 + `+467` Batch 18 remainder) |
-| `public.genres` | **1,074** |
-| `public.creators` | **5,754** |
-| `public.organizations` | **1,993** (`vintage` & `faber-and-faber` merged cleanly; `vintage-books` & `faber-faber` deleted) |
+| `public.external_identifiers` | **65,874** |
+| `public.genres` | **1,494** |
+| `public.creators` | **36,946** |
+| `public.organizations` | **13,779** |
 | `public.characters` | **1,635** |
+| Live PostgreSQL DB Size | **297 MB** (`311,260,851` B — `143 MB` below 440 MB ceiling, `203 MB` below 500 MB Free Tier limit) |
 
-### Active `public.media_categories` (All 10 Active & Populated!)
+### Active `public.media_categories` (All 10 Active & Populated at ~7,000+ Each!)
 
-| `id` | `slug` | `short_code` | Published Works | Notes |
+| `id` | `slug` | `short_code` | Published Works | Source / Notes |
 |---:|---|---|---:|---|
-| 1 | `anime` | `ANM` | **1,047** | `+998` live (Batch 15; MAL IDs namespaced `anime-<id>`) |
-| 16 | `audiobooks` | `AUD` | **1,000** | `+1,000` live (Batch 17; Apple Books covers + audio previews) |
-| 6 | `books` | `BOK` | **1,175** | `+750` initial + `+233` remainder = **`983 / 996`** live (`13` still missing) |
-| 13 | `comics` | `CMX` | **600** | `+600` live (Batch 16 v3 curated) |
-| 3 | `movies` | `FLM` | **1,096** | `+1,000` live (Batch 11; `image.tmdb.org`) |
-| 5 | `video-games` | `GME` | **1,087** | `+972` live (Batch 13; `shared.fastly.steamstatic.com`) |
-| 2 | `manga` | `MNG` | **1,040** | `+991` live (Batch 14; MAL IDs namespaced `manga-<id>`) |
-| 7 | `music` | `MUS` | **1,014** | Batch 9 live |
-| 17 | `podcasts` | `POD` | **1,000** | `+1,000` live (Batch 19; Apple Podcasts covers + RSS feeds) |
-| 4 | `tv-series` | `TVS` | **1,225** | `+987` live (Batch 12; `image.tmdb.org`) |
+| 7 | `music` | `MUS` | **7,243** | Batch 9 + P3c Gemini synopses + iTunes/Batched Wikipedia expansion |
+| 17 | `podcasts` | `POD` | **7,243** | Batch 19 + iTunes/RSS channel description expansion |
+| 6 | `books` | `BOK` | **7,164** | Batches 6/8/10/18 (+233 rem.) + iTunes ebooks expansion |
+| 5 | `video-games` | `GME` | **7,122** | Batches 7/13 + SteamSpy (`all-page-0..37` + genres/tags) + Steam Store |
+| 4 | `tv-series` | `TVS` | **7,106** | Batches 5/12 + TMDB multi-decade/intl discovery |
+| 1 | `anime` | `ANM` | **7,091** | Batches 1/15 + AniList 4-sort expansion + auto-linked relations |
+| 13 | `comics` | `CMX` | **7,091** | Batch 16 v3 + iTunes Comics/Graphic Novels expansion |
+| 2 | `manga` | `MNG` | **7,089** | Batches 2/14 + AniList 4-sort expansion + auto-linked relations |
+| 3 | `movies` | `FLM` | **7,072** | Batches 3/11 + TMDB multi-decade/intl discovery |
+| 16 | `audiobooks` | `AUD` | **6,947** | Batch 17 + iTunes Audiobooks expansion |
 
 ### Critical Live Schema Facts & Constraints (Avoid Past Mismatches!)
 - **`public.works`:** `(id, slug, category_id, title, original_title, sort_title, edition_code, release_year, release_date, end_year, origin_country, original_language, status, duration_or_length, rating_score, popularity_rank, tagline, synopsis, editorial_note, attributes, is_featured, is_trending, is_published, search_vector, created_at, updated_at)`
@@ -213,4 +214,7 @@ All 25 SQL chunks under `scripts/ingest/output/<batch>/` (gitignored) and `batch
 2. **Batch 18 missing book covers (`+233 / 246` live → `10,284` published, `886` verified connections) — COMPLETED 2026-12-31.** Only **`13`** remain (`6` rejected + `7` unresolved incl. unreleased `the-winds-of-winter`) in `reports/batch18-books-remainder-still-missing.json`. See [`docs/BATCH18_MISSING_COVERS_WORKFLOW.md`](docs/BATCH18_MISSING_COVERS_WORKFLOW.md).
 3. **Synopsis P0 (`161`), P1 (`3,955`), P2a/b/c Books (`697`), P3 Music Cleanup (`699`), P3b Non-Music (`308 / 313`), & P3c Music (`816 / 821`) — COMPLETED 2026-12-31.** `9/10` categories now have **`0`** `<60`-char stubs (`manga` `5` + `music` `5` honest nulls; `released_in_tpl = 0`; baseline `120+` chars: **`7,903 / 10,284` = `76.8%`**).
 4. **Final `3` `non-free-editorial` Batch 7 game covers — COMPLETED 2026-12-31 (`non_free_editorial = 0`).**
-5. **Active Overnight Goal (in progress):** Expand catalogue toward **`70,000` verified published works** across all 10 active categories (`~7,000` each) while staying under Supabase Free Tier's `440 MB` DB hard-stop guard, and integrate `CrossMediaGraph` + `get_category_genres` RPC on Vercel.
+5. **70,000+ Catalogue Expansion Goal — COMPLETED 2026-12-31 (`71,168` published works, `10,204` verified connections, `297 MB` DB size):**
+   - Built reusable resilient expansion toolkit (`scripts/ingest/expand-70k-common.ts`, `expand-tmdb-70k.ts`, `expand-anilist-70k.ts`, `expand-itunes-70k.ts`, `expand-steam-70k.ts`, `expand-music-wiki-70k.ts`) using short-lived `withFreshDbClient` connections, bulk `jsonb_to_recordset` SQL, sorted deadlock-safe upserts, HTTP-200 verified artwork + SHA-256 dedup, and a `440 MB` DB hard-stop guard.
+   - Deployed `CrossMediaGraph` editorial interactive lineage map and `get_category_genres` RPC (`supabase/migrations/0002_get_category_genres_rpc.sql`, commit `c4bc46c`).
+   - All integrity gates passed: `unpublished=0`, `missing_primary_cover=0`, `orphan_media_assets=0`, `duplicate_slugs=0`, `duplicate_sha256=0`, `empty_synopses=0`, `non_free_editorial=0`, `self_loop_connections=0`, `ai_connections=16`, `works_slug_key` `EXPLAIN ANALYZE` `4.26 ms`.

@@ -45,6 +45,7 @@ export { SupabaseMediaRepository } from "./supabase-media-repository";
 export {
   getCachedCategories,
   getCachedCategoryCounts,
+  getCachedExploreWorks,
   getCachedGenres,
   getCachedHomeData,
   getCachedPublishedSlugs,

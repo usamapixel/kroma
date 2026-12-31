@@ -13,6 +13,9 @@ export const MEDIA_CATEGORY_SELECT =
 export const MEDIA_ASSET_PUBLIC_SELECT =
   "id, storage_provider, public_url, width_px, height_px, alt_text, credit_line, source_name, source_url, license_code, license_url, attribution_required, object_position";
 
+export const MEDIA_ASSET_CARD_SELECT =
+  "id, storage_provider, public_url, width_px, height_px, alt_text, license_code, object_position";
+
 export const WORK_CARD_SELECT = [
   "id",
   "slug",
@@ -36,6 +39,31 @@ export const WORK_CARD_SELECT = [
   "work_creators(role, is_primary, billing_order, creators(id, slug, name, native_name))",
   "work_organizations(role, is_primary, organizations(id, slug, name, native_name, org_type))",
   `work_media_assets(asset_role, is_primary, display_order, media_assets(${MEDIA_ASSET_PUBLIC_SELECT}))`,
+].join(", ");
+
+/**
+ * Slim list-card select for /explore pagination: omits attributes JSONB,
+ * editorial_note, work_tags join, native_name, and extra asset attribution cols.
+ */
+export const WORK_LIST_CARD_SELECT = [
+  "id",
+  "slug",
+  "title",
+  "sort_title",
+  "edition_code",
+  "release_year",
+  "status",
+  "duration_or_length",
+  "rating_score",
+  "tagline",
+  "synopsis",
+  "is_featured",
+  "is_trending",
+  "media_categories!inner(slug, short_code, label, plural_label, format_family, frame_treatment, display_order, is_active, description)",
+  "work_genres(genres(slug, name))",
+  "work_creators(role, is_primary, billing_order, creators(id, slug, name))",
+  "work_organizations(role, is_primary, organizations(id, slug, name, org_type))",
+  `work_media_assets(asset_role, is_primary, display_order, media_assets(${MEDIA_ASSET_CARD_SELECT}))`,
 ].join(", ");
 
 export const WORK_DETAIL_EXTRA_SELECT = [

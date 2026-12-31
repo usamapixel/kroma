@@ -15,22 +15,26 @@ const displayFont = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
   style: ["normal", "italic"],
+  display: "swap",
   variable: "--font-display",
 });
 
 const avantFont = Syne({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["700", "800"],
+  display: "swap",
   variable: "--font-avant",
 });
 
 const sansFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  display: "swap",
   variable: "--font-sans",
 });
 
 const monoFont = JetBrains_Mono({
   subsets: ["latin"],
+  display: "swap",
   variable: "--font-mono",
 });
 

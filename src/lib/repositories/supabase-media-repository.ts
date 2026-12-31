@@ -42,6 +42,7 @@ import {
   WORK_CREATOR_SIBLINGS_SELECT,
   WORK_DETAIL_SELECT,
   WORK_FRANCHISE_SIBLINGS_SELECT,
+  WORK_LIST_CARD_SELECT,
   WORK_ORGANIZATION_SIBLINGS_SELECT,
   WORK_UNIVERSE_SIBLINGS_SELECT,
 } from "@/lib/supabase/selects";
@@ -330,7 +331,7 @@ export class SupabaseMediaRepository implements MediaRepository {
 
         const { data: worksData, error: hydrateError } = await client
           .from("works")
-          .select(WORK_CARD_SELECT)
+          .select(WORK_LIST_CARD_SELECT)
           .in("id", orderedIds)
           .eq("is_published", true);
 
@@ -356,7 +357,7 @@ export class SupabaseMediaRepository implements MediaRepository {
 
       let query = client
         .from("works")
-        .select(WORK_CARD_SELECT)
+        .select(WORK_LIST_CARD_SELECT)
         .eq("is_published", true);
 
       if (categoryRow) {

@@ -103,9 +103,9 @@ export function mapMediaAssetJoinRow(
   return {
     slug,
     src: asset.public_url,
-    alt: asset.alt_text,
-    credit: asset.credit_line,
-    license: asset.license_code,
+    alt: asset.alt_text ?? "",
+    credit: asset.credit_line ?? "",
+    license: asset.license_code ?? "",
     objectPosition: asset.object_position || "center",
     widthPx:
       typeof asset.width_px === "number" && asset.width_px > 0

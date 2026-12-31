@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   htmlLimitedBots:
     /Chrome-Lighthouse|HeadlessChrome|Googlebot|bingbot|DuckDuckBot|Slurp|Baiduspider|YandexBot|facebookexternalhit|Twitterbot|LinkedInBot|Discordbot|Slackbot|WhatsApp|TelegramBot|Applebot/i,
   images: {
+    minimumCacheTTL: 2678400,
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { protocol: "https", hostname: "image.tmdb.org" },

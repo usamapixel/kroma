@@ -5,10 +5,11 @@ import { isKnownCategory } from "@/lib/category-registry";
 import {
   getCachedCategories,
   getCachedCategoryCounts,
+  getCachedExploreWorks,
   getCachedGenres,
   getMediaRepository,
 } from "@/lib/repositories";
-import type { MediaCategory, SortOption } from "@/types/media";
+import type { MediaCategory, MediaItem, SortOption } from "@/types/media";
 
 const PAGE_SIZE = 36;
 const VALID_SORTS = new Set<SortOption>(["featured", "rating", "newest", "title"]);
@@ -34,6 +35,23 @@ interface ExplorePageProps {
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
   return value ?? "";
+}
+
+function compactExploreItem(item: MediaItem): MediaItem {
+  const trimmedSynopsis = item.synopsis.trim();
+  const compactSynopsis =
+    trimmedSynopsis.length > 220
+      ? `${trimmedSynopsis.slice(0, 217).replace(/\s+\S*$/, "")}…`
+      : trimmedSynopsis;
+  return {
+    ...item,
+    synopsis: compactSynopsis,
+    editorialNote: "",
+    tags: [],
+    additionalCredits: undefined,
+    audioPreviewUrl: undefined,
+    rssFeedUrl: undefined,
+  };
 }
 
 function parsePositivePage(raw: string): number {
@@ -85,7 +103,11 @@ async function ExploreContent({ searchParams }: ExplorePageProps) {
   ]);
 
   const effectiveGenre =
-    rawGenre !== "all" && availableGenres.includes(rawGenre) ? rawGenre : "all";
+    rawGenre !== "all" && rawGenre.length <= 100 ? rawGenre : "all";
+  const dropdownGenres =
+    effectiveGenre !== "all" && !availableGenres.includes(effectiveGenre)
+      ? [effectiveGenre, ...availableGenres]
+      : availableGenres;
 
   const totalIndexed = Object.values(categoryCounts).reduce(
     (sum, cnt) => sum + cnt,
@@ -95,23 +117,31 @@ async function ExploreContent({ searchParams }: ExplorePageProps) {
   const result =
     activeCategory === "saved"
       ? { items: [], total: 0, page: 1, pageSize: PAGE_SIZE }
-      : await repo.queryWorks({
-          category: activeCategory,
-          genre: effectiveGenre,
-          query,
-          sort,
-          page: requestedPage,
-          pageSize: PAGE_SIZE,
-        });
+      : query
+        ? await repo.queryWorks({
+            category: activeCategory,
+            genre: effectiveGenre,
+            query,
+            sort,
+            page: requestedPage,
+            pageSize: PAGE_SIZE,
+          })
+        : await getCachedExploreWorks({
+            category: activeCategory,
+            genre: effectiveGenre,
+            sort,
+            page: requestedPage,
+            pageSize: PAGE_SIZE,
+          });
 
   return (
     <ExploreClient
-      works={result.items}
+      works={result.items.map(compactExploreItem)}
       totalMatched={result.total}
       totalIndexed={totalIndexed}
       page={result.page}
       pageSize={PAGE_SIZE}
-      availableGenres={availableGenres}
+      availableGenres={dropdownGenres}
       categories={categories}
       categoryCounts={categoryCounts}
       initialCategory={activeCategory}

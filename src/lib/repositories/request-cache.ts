@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cacheLife } from "next/cache";
-import type { MediaCategory } from "@/types/media";
+import type { MediaCategory, SortOption } from "@/types/media";
 import { getMediaRepository } from "./index";
 
 /**
@@ -27,6 +27,18 @@ export async function getCachedGenres(category?: MediaCategory | "all" | "saved"
   "use cache";
   cacheLife("hours");
   return getMediaRepository().getGenres(category);
+}
+
+export async function getCachedExploreWorks(params: {
+  category: MediaCategory | "all";
+  genre: string;
+  sort: SortOption;
+  page: number;
+  pageSize: number;
+}) {
+  "use cache";
+  cacheLife("hours");
+  return getMediaRepository().queryWorks(params);
 }
 
 export async function getCachedHomeData() {

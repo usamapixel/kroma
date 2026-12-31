@@ -596,28 +596,18 @@ export class SupabaseMediaRepository implements MediaRepository {
   async getGenres(category?: MediaCategory | "all" | "saved"): Promise<string[]> {
     try {
       const client = getSupabasePublicClient();
-      let query = client
-        .from("genres")
-        .select(
-          "name, work_genres!inner(work_id, works!inner(is_published, media_categories!inner(slug)))"
-        )
-        .eq("work_genres.works.is_published", true);
+      const categorySlug =
+        category && category !== "all" && category !== "saved" ? category : null;
 
-      if (category && category !== "all" && category !== "saved") {
-        query = query.eq("work_genres.works.media_categories.slug", category);
-      }
+      const { data, error } = await client.rpc("get_category_genres", {
+        p_category_slug: categorySlug,
+      });
 
-      const { data, error } = await query;
       if (error) throwQueryError("getGenres", error);
 
-      const names = new Set<string>();
-      for (const row of (data ?? []) as unknown as { name: string }[]) {
-        if (row.name) {
-          names.add(row.name);
-        }
-      }
-
-      return Array.from(names).sort((a, b) => a.localeCompare(b));
+      return ((data ?? []) as unknown as { name: string }[])
+        .map((row) => row.name)
+        .filter((name): name is string => Boolean(name));
     } catch (error) {
       wrapUnexpectedError("getGenres", error);
     }

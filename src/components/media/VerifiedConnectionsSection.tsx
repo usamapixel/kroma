@@ -15,21 +15,58 @@ import type {
 } from "@/types/media";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { MediaArtwork } from "@/components/media/MediaArtwork";
+import {
+  CrossMediaGraph,
+  type VerifiedConnectionEdge,
+  type VerifiedRelationType,
+} from "@/components/kroma/CrossMediaGraph";
+import { KROMA_CATEGORIES, type KromaCategory } from "@/lib/kroma-categories";
 
 interface VerifiedConnectionsSectionProps {
   verifiedConnections: VerifiedConnectionRecord[];
   sharedEntityWorks: SharedEntityConnection[];
   categoryList: CategoryMeta[];
+  centerTitle?: string;
+  centerCategory?: string;
 }
+
+function toSafeKromaCategory(raw: string): KromaCategory {
+  return raw in KROMA_CATEGORIES ? (raw as KromaCategory) : "movies";
+}
+
+const KNOWN_RELATION_TYPES = new Set<VerifiedRelationType>([
+  "adaptation_of",
+  "sequel_to",
+  "prequel_to",
+  "spinoff_of",
+  "same_universe",
+  "shared_character",
+  "documented_influence",
+  "soundtrack_for",
+  "remake_of",
+  "companion_work",
+]);
 
 export function VerifiedConnectionsSection({
   verifiedConnections,
   sharedEntityWorks,
   categoryList,
+  centerTitle,
+  centerCategory,
 }: VerifiedConnectionsSectionProps) {
   if (verifiedConnections.length === 0 && sharedEntityWorks.length === 0) {
     return null;
   }
+
+  const graphEdges: VerifiedConnectionEdge[] = verifiedConnections
+    .filter((conn) => KNOWN_RELATION_TYPES.has(conn.relationType as VerifiedRelationType))
+    .map((conn) => ({
+      target_slug: conn.work.slug,
+      target_title: conn.work.title,
+      target_category: toSafeKromaCategory(conn.work.category),
+      relation_type: conn.relationType as VerifiedRelationType,
+      evidence_summary: conn.explanation,
+    }));
 
   return (
     <section
@@ -53,6 +90,15 @@ export function VerifiedConnectionsSection({
         {/* 1. Explicit Verified Connections */}
         {verifiedConnections.length > 0 ? (
           <div className={sharedEntityWorks.length > 0 ? "mb-14" : ""}>
+            {centerTitle && centerCategory && graphEdges.length > 0 ? (
+              <CrossMediaGraph
+                variant="editorial"
+                centerTitle={centerTitle}
+                centerCategory={toSafeKromaCategory(centerCategory)}
+                connections={graphEdges}
+              />
+            ) : null}
+
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#121110] pb-3">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="border border-[#121110] bg-[#D6E23B] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#121110]">

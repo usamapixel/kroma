@@ -370,6 +370,8 @@ async function MediaDetailContent({ params }: PageProps) {
         verifiedConnections={verifiedConnections}
         sharedEntityWorks={sharedEntityWorks}
         categoryList={categoryList}
+        centerTitle={item.title}
+        centerCategory={item.category}
       />
 
       {/* AI-Discovered Parallels (strictly separate, non-canonical; hides when empty) */}

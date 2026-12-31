@@ -8,6 +8,7 @@ import { isSafeHttpUrl } from "@/lib/connection-labels";
 import {
   getCachedCategories,
   getCachedWorkDetailBySlug,
+  getCachedWorkPageData,
   getMediaRepository,
 } from "@/lib/repositories";
 import { Badge } from "@/components/ui/Badge";
@@ -76,16 +77,16 @@ async function MediaDetailContent({ params }: PageProps) {
     notFound();
   }
 
-  const repo = getMediaRepository();
-  const [detail, categoryList] = await Promise.all([
-    getCachedWorkDetailBySlug(slug),
+  const [pageData, categoryList] = await Promise.all([
+    getCachedWorkPageData(slug),
     getCachedCategories(),
   ]);
 
-  if (!detail) {
+  if (!pageData) {
     notFound();
   }
 
+  const { detail, sharedEntityWorks, relatedCandidates } = pageData;
   const {
     item,
     artwork: detailArtwork,
@@ -93,13 +94,6 @@ async function MediaDetailContent({ params }: PageProps) {
     aiConnections,
   } = detail;
   const artwork = detailArtwork ?? item.primaryArtwork ?? null;
-  const [sharedEntityWorks, relatedCandidates] = await Promise.all([
-    repo.getSharedEntityWorks(detail, 8),
-    repo.getRelatedWorks(item, 8, {
-      verifiedConnections: [],
-      aiConnections: [],
-    }),
-  ]);
   const officialLineageSlugs = new Set<string>([
     item.slug,
     ...verifiedConnections.map((conn) => conn.work.slug),

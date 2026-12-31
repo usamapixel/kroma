@@ -4,7 +4,7 @@ import { CrossMediaCollections } from "@/components/home/CrossMediaCollections";
 import { EditorialCallout } from "@/components/home/EditorialCallout";
 import { HeroShowcase } from "@/components/home/HeroShowcase";
 import { TrendingSection } from "@/components/home/TrendingSection";
-import { getCachedCategories, getMediaRepository } from "@/lib/repositories";
+import { getCachedHomeData } from "@/lib/repositories";
 
 function HomeFallback() {
   return (
@@ -19,8 +19,7 @@ function HomeFallback() {
 }
 
 async function HomeContent() {
-  const repo = getMediaRepository();
-  const [
+  const {
     featured,
     trending,
     categories,
@@ -28,15 +27,7 @@ async function HomeContent() {
     categorySamples,
     collections,
     totalWorksCount,
-  ] = await Promise.all([
-    repo.getFeaturedWorks(),
-    repo.getTrendingWorks(),
-    getCachedCategories(),
-    repo.getCategoryCounts(),
-    repo.getCategorySamples(),
-    repo.getCollections(),
-    repo.getTotalWorksCount(),
-  ]);
+  } = await getCachedHomeData();
 
   if (totalWorksCount === 0 && featured.length === 0 && categories.length === 0) {
     return (

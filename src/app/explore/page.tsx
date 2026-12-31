@@ -2,7 +2,12 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ExploreClient } from "@/components/explore/ExploreClient";
 import { isKnownCategory } from "@/lib/category-registry";
-import { getCachedCategories, getMediaRepository } from "@/lib/repositories";
+import {
+  getCachedCategories,
+  getCachedCategoryCounts,
+  getCachedGenres,
+  getMediaRepository,
+} from "@/lib/repositories";
 import type { MediaCategory, SortOption } from "@/types/media";
 
 const PAGE_SIZE = 36;
@@ -75,8 +80,8 @@ async function ExploreContent({ searchParams }: ExplorePageProps) {
   const requestedPage = parsePositivePage(firstParam(resolved.page));
 
   const [categoryCounts, availableGenres] = await Promise.all([
-    repo.getCategoryCounts(),
-    repo.getGenres(activeCategory),
+    getCachedCategoryCounts(),
+    getCachedGenres(activeCategory),
   ]);
 
   const effectiveGenre =

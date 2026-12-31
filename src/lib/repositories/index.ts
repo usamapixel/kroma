@@ -44,9 +44,13 @@ export { LocalMediaRepository } from "./local-media-repository";
 export { SupabaseMediaRepository } from "./supabase-media-repository";
 export {
   getCachedCategories,
+  getCachedCategoryCounts,
+  getCachedGenres,
+  getCachedHomeData,
   getCachedPublishedSlugs,
   getCachedWorkBySlug,
   getCachedWorkDetailBySlug,
+  getCachedWorkPageData,
 } from "./request-cache";
 export { RepositoryError } from "./types";
 export type {

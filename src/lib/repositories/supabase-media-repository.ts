@@ -72,11 +72,6 @@ interface PostgrestErrorLike {
   hint?: string | null;
 }
 
-const WORK_CARD_GENRE_FILTER_SELECT = WORK_CARD_SELECT.replace(
-  "work_genres(genres(slug, name))",
-  "work_genres!inner(genres!inner(slug, name))"
-);
-
 function throwQueryError(operation: string, error: PostgrestErrorLike): never {
   throw new RepositoryError(
     "QUERY_ERROR",
@@ -146,6 +141,34 @@ const fetchActiveCategoryRows = cache(async (): Promise<DbMediaCategoryRow[]> =>
 
   if (error) throwQueryError("getCategories", error);
   return (data ?? []) as unknown as DbMediaCategoryRow[];
+});
+
+/**
+ * Per-request deduplicated read of precomputed published counts per active category.
+ * Reads from `public.category_stats` via the SECURITY INVOKER `get_category_counts()` RPC.
+ */
+const fetchCategoryCountsRpc = cache(async (): Promise<Record<string, number>> => {
+  const client = getSupabasePublicClient();
+  const [categories, rpcRes] = await Promise.all([
+    fetchActiveCategoryRows(),
+    client.rpc("get_category_counts"),
+  ]);
+
+  if (rpcRes.error) throwQueryError("getCategoryCounts", rpcRes.error);
+
+  const counts: Record<string, number> = {};
+  for (const cat of categories) {
+    counts[cat.slug] = 0;
+  }
+  for (const row of (rpcRes.data ?? []) as unknown as {
+    category_slug: string;
+    published_count: number | string;
+  }[]) {
+    if (row.category_slug in counts) {
+      counts[row.category_slug] = Number(row.published_count) || 0;
+    }
+  }
+  return counts;
 });
 
 function dedupeSlugs(slugs: string[]): string[] {
@@ -253,30 +276,91 @@ export class SupabaseMediaRepository implements MediaRepository {
       }
 
       const client = getSupabasePublicClient();
+      const hasCategoryFilter = Boolean(params.category && params.category !== "all");
+      const activeCategories = hasCategoryFilter ? await fetchActiveCategoryRows() : [];
+      const categoryRow = hasCategoryFilter
+        ? activeCategories.find((cat) => cat.slug === params.category)
+        : undefined;
+
+      if (hasCategoryFilter && !categoryRow) {
+        return {
+          items: [],
+          total: 0,
+          page,
+          pageSize: requestedPageSize ?? 1,
+        };
+      }
+
       const hasGenreFilter = Boolean(params.genre && params.genre !== "all");
-      const selectClause = hasGenreFilter
-        ? WORK_CARD_GENRE_FILTER_SELECT
-        : WORK_CARD_SELECT;
+      const sanitizedQuery = sanitizePostgrestSearch(params.query ?? "");
+
+      if (hasGenreFilter || Boolean(sanitizedQuery)) {
+        const rpcLimit = requestedPageSize ?? 100;
+        const rpcOffset = requestedPageSize ? (page - 1) * requestedPageSize : 0;
+        const { data: idRows, error: rpcError } = await client.rpc(
+          "query_work_ids_filtered",
+          {
+            p_category_slug: categoryRow?.slug ?? null,
+            p_genre_name: hasGenreFilter ? (params.genre ?? null) : null,
+            p_query: sanitizedQuery || null,
+            p_sort: sort,
+            p_limit: rpcLimit,
+            p_offset: rpcOffset,
+          }
+        );
+
+        if (rpcError) throwQueryError("queryWorks.rpc", rpcError);
+
+        const matchedRows = (idRows ?? []) as unknown as {
+          work_id: string;
+          total_count: number | string;
+        }[];
+
+        if (matchedRows.length === 0) {
+          return {
+            items: [],
+            total: 0,
+            page,
+            pageSize: requestedPageSize ?? 1,
+          };
+        }
+
+        const orderedIds = matchedRows.map((row) => row.work_id);
+        const total = Number(matchedRows[0]?.total_count ?? matchedRows.length);
+
+        const { data: worksData, error: hydrateError } = await client
+          .from("works")
+          .select(WORK_CARD_SELECT)
+          .in("id", orderedIds)
+          .eq("is_published", true);
+
+        if (hydrateError) throwQueryError("queryWorks.hydrate", hydrateError);
+
+        const byId = new Map(
+          ((worksData ?? []) as unknown as DbWorkCardRow[]).map((row) => [
+            row.id,
+            mapWorkRow(row),
+          ])
+        );
+        const items = orderedIds
+          .map((id) => byId.get(id))
+          .filter((item): item is MediaItem => Boolean(item));
+
+        return {
+          items,
+          total,
+          page,
+          pageSize: requestedPageSize ?? (total || 1),
+        };
+      }
 
       let query = client
         .from("works")
-        .select(selectClause, { count: "exact" })
+        .select(WORK_CARD_SELECT)
         .eq("is_published", true);
 
-      if (params.category && params.category !== "all") {
-        query = query.eq("media_categories.slug", params.category);
-      }
-
-      if (hasGenreFilter && params.genre) {
-        query = query.eq("work_genres.genres.name", params.genre);
-      }
-
-      const sanitizedQuery = sanitizePostgrestSearch(params.query ?? "");
-      if (sanitizedQuery) {
-        query = query.textSearch("search_vector", sanitizedQuery, {
-          type: "websearch",
-          config: "english",
-        });
+      if (categoryRow) {
+        query = query.eq("category_id", categoryRow.id);
       }
 
       query = applySortOrder(query, sort);
@@ -287,11 +371,16 @@ export class SupabaseMediaRepository implements MediaRepository {
         query = query.range(start, end);
       }
 
-      const { data, error, count } = await query;
-      if (error) throwQueryError("queryWorks", error);
+      const [worksRes, categoryCounts] = await Promise.all([
+        query,
+        fetchCategoryCountsRpc(),
+      ]);
+      if (worksRes.error) throwQueryError("queryWorks", worksRes.error);
 
-      const items = ((data ?? []) as unknown as DbWorkCardRow[]).map(mapWorkRow);
-      const total = count ?? items.length;
+      const items = ((worksRes.data ?? []) as unknown as DbWorkCardRow[]).map(mapWorkRow);
+      const total = categoryRow
+        ? (categoryCounts[categoryRow.slug] ?? 0)
+        : Object.values(categoryCounts).reduce((sum, n) => sum + n, 0);
 
       return {
         items,
@@ -522,24 +611,7 @@ export class SupabaseMediaRepository implements MediaRepository {
 
   async getCategoryCounts(): Promise<Record<string, number>> {
     try {
-      const client = getSupabasePublicClient();
-      const categories = await fetchActiveCategoryRows();
-      if (categories.length === 0) return {};
-
-      const entries = await Promise.all(
-        categories.map(async (cat) => {
-          const { count, error } = await client
-            .from("works")
-            .select("id", { count: "exact", head: true })
-            .eq("category_id", cat.id)
-            .eq("is_published", true);
-
-          if (error) throwQueryError("getCategoryCounts", error);
-          return [cat.slug, count ?? 0] as const;
-        })
-      );
-
-      return Object.fromEntries(entries);
+      return await fetchCategoryCountsRpc();
     } catch (error) {
       wrapUnexpectedError("getCategoryCounts", error);
     }
@@ -580,14 +652,8 @@ export class SupabaseMediaRepository implements MediaRepository {
 
   async getTotalWorksCount(): Promise<number> {
     try {
-      const client = getSupabasePublicClient();
-      const { count, error } = await client
-        .from("works")
-        .select("id", { count: "exact", head: true })
-        .eq("is_published", true);
-
-      if (error) throwQueryError("getTotalWorksCount", error);
-      return count ?? 0;
+      const counts = await fetchCategoryCountsRpc();
+      return Object.values(counts).reduce((sum, n) => sum + n, 0);
     } catch (error) {
       wrapUnexpectedError("getTotalWorksCount", error);
     }
@@ -599,15 +665,24 @@ export class SupabaseMediaRepository implements MediaRepository {
       const categorySlug =
         category && category !== "all" && category !== "saved" ? category : null;
 
-      const { data, error } = await client.rpc("get_category_genres", {
-        p_category_slug: categorySlug,
-      });
+      const names: string[] = [];
+      for (let offset = 0; ; offset += POSTGREST_PAGE_SIZE) {
+        const { data, error } = await client
+          .rpc("get_category_genres", {
+            p_category_slug: categorySlug,
+          })
+          .range(offset, offset + POSTGREST_PAGE_SIZE - 1);
 
-      if (error) throwQueryError("getGenres", error);
+        if (error) throwQueryError("getGenres", error);
 
-      return ((data ?? []) as unknown as { name: string }[])
-        .map((row) => row.name)
-        .filter((name): name is string => Boolean(name));
+        const batch = (data ?? []) as unknown as { name: string }[];
+        for (const row of batch) {
+          if (row.name) names.push(row.name);
+        }
+        if (batch.length < POSTGREST_PAGE_SIZE) break;
+      }
+
+      return names;
     } catch (error) {
       wrapUnexpectedError("getGenres", error);
     }
@@ -651,6 +726,26 @@ export class SupabaseMediaRepository implements MediaRepository {
         picked.push(candidate);
       };
 
+      const activeCategories = await fetchActiveCategoryRows();
+      const itemCategoryRow = activeCategories.find(
+        (cat) => cat.slug === item.category
+      );
+
+      const buildCrossMediaFallbackQuery = () => {
+        const base = client
+          .from("works")
+          .select(WORK_CARD_SELECT)
+          .eq("is_published", true)
+          .neq("slug", item.slug);
+        const filtered = itemCategoryRow
+          ? base.neq("category_id", itemCategoryRow.id)
+          : base.neq("media_categories.slug", item.category);
+        return filtered
+          .order("rating_score", { ascending: false, nullsFirst: false })
+          .order("release_year", { ascending: false, nullsFirst: false })
+          .limit(limit * 3);
+      };
+
       const hasPrefetchedVerified = options?.verifiedConnections !== undefined;
       const hasPrefetchedAi = options?.aiConnections !== undefined;
 
@@ -665,14 +760,7 @@ export class SupabaseMediaRepository implements MediaRepository {
           return picked;
         }
 
-        const crossRes = await client
-          .from("works")
-          .select(WORK_CARD_SELECT)
-          .eq("is_published", true)
-          .neq("slug", item.slug)
-          .neq("media_categories.slug", item.category)
-          .order("rating_score", { ascending: false, nullsFirst: false })
-          .limit(limit * 3);
+        const crossRes = await buildCrossMediaFallbackQuery();
 
         if (crossRes.error) {
           throwQueryError("getRelatedWorks.crossMedia", crossRes.error);
@@ -716,14 +804,7 @@ export class SupabaseMediaRepository implements MediaRepository {
               .eq("review_status", "published")
               .order("confidence_score", { ascending: false })
               .limit(limit * 2),
-        client
-          .from("works")
-          .select(WORK_CARD_SELECT)
-          .eq("is_published", true)
-          .neq("slug", item.slug)
-          .neq("media_categories.slug", item.category)
-          .order("rating_score", { ascending: false, nullsFirst: false })
-          .limit(limit * 3),
+        buildCrossMediaFallbackQuery(),
       ]);
 
       if (verifiedRes?.error) {
@@ -819,6 +900,7 @@ export class SupabaseMediaRepository implements MediaRepository {
         ...detail.verifiedConnections.map((conn) => conn.work.slug),
       ]);
 
+      const perEntityLimit = Math.max(limit * 4, 24);
       const [franchiseRes, universeRes, characterRes, creatorRes, orgRes] =
         await Promise.all([
           franchiseIds.length > 0
@@ -828,6 +910,7 @@ export class SupabaseMediaRepository implements MediaRepository {
                 .in("franchise_id", franchiseIds)
                 .neq("work_id", detail.item.id)
                 .eq("works.is_published", true)
+                .limit(perEntityLimit)
             : Promise.resolve(null),
           universeIds.length > 0
             ? client
@@ -836,6 +919,7 @@ export class SupabaseMediaRepository implements MediaRepository {
                 .in("universe_id", universeIds)
                 .neq("work_id", detail.item.id)
                 .eq("works.is_published", true)
+                .limit(perEntityLimit)
             : Promise.resolve(null),
           characterIds.length > 0
             ? client
@@ -844,6 +928,7 @@ export class SupabaseMediaRepository implements MediaRepository {
                 .in("character_id", characterIds)
                 .neq("work_id", detail.item.id)
                 .eq("works.is_published", true)
+                .limit(perEntityLimit)
             : Promise.resolve(null),
           creatorIds.length > 0
             ? client
@@ -852,6 +937,7 @@ export class SupabaseMediaRepository implements MediaRepository {
                 .in("creator_id", creatorIds)
                 .neq("work_id", detail.item.id)
                 .eq("works.is_published", true)
+                .limit(perEntityLimit)
             : Promise.resolve(null),
           orgIds.length > 0
             ? client
@@ -860,6 +946,7 @@ export class SupabaseMediaRepository implements MediaRepository {
                 .in("organization_id", orgIds)
                 .neq("work_id", detail.item.id)
                 .eq("works.is_published", true)
+                .limit(perEntityLimit)
             : Promise.resolve(null),
         ]);
 

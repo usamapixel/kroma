@@ -1,6 +1,6 @@
 # KROMA — Master Project State & IDE Handover
 
-> **Last Verified:** 2026-12-31 (verified directly against live Supabase `mvfudmofuipntkdowvuv` — **`71,168` published works across 10 active categories**, **`10,204` verified cross-media connections**, **`297 MB`** DB size — and production Vercel)
+> **Last Verified:** 2026-12-31 (verified directly against live Supabase `mvfudmofuipntkdowvuv` — **`71,168` published works across 10 active categories**, **`10,204` verified cross-media connections**, **`331 MB`** DB size after 70K scaling migrations `0003`+`0004` — and production Vercel)
 > **Purpose:** Complete context handover so any fresh Antigravity IDE chat inside `C:\Users\musam\.gemini\antigravity\scratch\kroma` can resume immediately without re-reading prior history.
 > **Starter Prompt for New Chat:** `Continue KROMA from AGENTS.md and PROJECT_STATE.md`
 
@@ -68,7 +68,7 @@ Project `kroma` (`mvfudmofuipntkdowvuv`):
 | `public.creators` | **36,946** |
 | `public.organizations` | **13,779** |
 | `public.characters` | **1,635** |
-| Live PostgreSQL DB Size | **297 MB** (`311,260,851` B — `143 MB` below 440 MB ceiling, `203 MB` below 500 MB Free Tier limit) |
+| Live PostgreSQL DB Size | **331 MB** (`346,724,019` B after migrations `0003`+`0004` covering sort indexes & stats tables — `109 MB` below 440 MB ceiling, `169 MB` below 500 MB Free Tier limit) |
 
 ### Active `public.media_categories` (All 10 Active & Populated at ~7,000+ Each!)
 
@@ -218,3 +218,9 @@ All 25 SQL chunks under `scripts/ingest/output/<batch>/` (gitignored) and `batch
    - Built reusable resilient expansion toolkit (`scripts/ingest/expand-70k-common.ts`, `expand-tmdb-70k.ts`, `expand-anilist-70k.ts`, `expand-itunes-70k.ts`, `expand-steam-70k.ts`, `expand-music-wiki-70k.ts`) using short-lived `withFreshDbClient` connections, bulk `jsonb_to_recordset` SQL, sorted deadlock-safe upserts, HTTP-200 verified artwork + SHA-256 dedup, and a `440 MB` DB hard-stop guard.
    - Deployed `CrossMediaGraph` editorial interactive lineage map and `get_category_genres` RPC (`supabase/migrations/0002_get_category_genres_rpc.sql`, commit `c4bc46c`).
    - All integrity gates passed: `unpublished=0`, `missing_primary_cover=0`, `orphan_media_assets=0`, `duplicate_slugs=0`, `duplicate_sha256=0`, `empty_synopses=0`, `non_free_editorial=0`, `self_loop_connections=0`, `ai_connections=16`, `works_slug_key` `EXPLAIN ANALYZE` `4.26 ms`.
+6. **Production 71K Query Timeout & Caching Fix — COMPLETED 2026-12-31 (Migrations `0003` + `0004`, DB `331 MB`):**
+   - Root cause: Supabase `anon` role enforces `statement_timeout = 3s`; at 71,168 works unindexed featured/trending/sort queries (`3.8s–17.4s`), live `get_category_genres(NULL)` (`21.7s` cold), non-`LEAKPROOF` RLS blocking GIN search (`6.0s`), and unbounded sibling joins caused React `#441` / `Archive Unavailable` error screens inside HTTP `200` shells.
+   - Applied [`supabase/migrations/0003_scale_70k_indexes_and_stats.sql`](supabase/migrations/0003_scale_70k_indexes_and_stats.sql) (partial featured/trending indexes + composite explore sort indexes) and [`supabase/migrations/0004_stats_tables_and_filtered_search_rpc.sql`](supabase/migrations/0004_stats_tables_and_filtered_search_rpc.sql) (RLS-protected `category_stats` + `category_genre_stats` summary tables, `INCLUDE (id)` covering sort indexes, `SECURITY INVOKER` `get_category_counts()`/`get_category_genres()`, privileged `refresh_catalogue_stats()`, and `SECURITY DEFINER` `query_work_ids_filtered()` pushing `@@` into GIN `idx_works_search_vector`).
+   - Updated `src/lib/repositories/supabase-media-repository.ts` (RPC counts/total, paginated `getGenres` fixing 1,000-row truncation → all `1,494` genres, `queryWorks` via `query_work_ids_filtered` for genre/search and `category_id` without `{ count: "exact" }` for browse, `getRelatedWorks` by `category_id`, `getSharedEntityWorks` bounded at `max(limit*4, 24)`).
+   - Added Next.js `"use cache"` (`cacheLife("hours")`) wrappers (`getCachedCategoryCounts`, `getCachedGenres`, `getCachedHomeData`, `getCachedWorkPageData`) across `request-cache.ts`, `index.ts`, `src/app/page.tsx`, `src/app/explore/page.tsx`, and `src/app/media/[slug]/page.tsx`.
+   - Verified post-migration live REST `anon` RPC timings: `get_category_counts` `811 ms` (cold), `get_category_genres(null)` paginated `1,494` rows, `genre=Drama` `1,085 ms` (`10,054`), `movies+Drama` `485 ms` (`2,553`), `search=batman` `567 ms` (`625`), `search=love` `843 ms` (`1,000` cap), `movies+batman` `246 ms` (`30`). `tsc` `0`, `eslint` `0/0`, `test:ingest` `44/44`, `next build` `55/55` (`/` static `1h/1d`, `/explore` PPR `1h/1d`).
